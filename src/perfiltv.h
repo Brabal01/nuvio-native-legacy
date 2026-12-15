@@ -44,6 +44,16 @@ int  ptv_gpu_fraca_atual(void);
 // na CPU (tex_cache.c) e o heroi de 960 px (ptv_padrao, tex_cache.c).
 void ptv_definir_gpu_utgard(int utgard);
 int  ptv_gpu_utgard_atual(void);
+// PARTIDA LEGADO SAMSUNG (fork Brabal01, feature/v1-foundation): 1 quando o
+// aparelho e um .tpk (PTV_TPK) com GPU fraca (ptv_gpu_fraca). Nesse caso o
+// gpunivel.c NAO comeca o arranque no degrau 0 (efeitos cheios) e sim no
+// degrau 2 da escada automatica (vidro Performance + fosco desligado): a
+// classe Mali-T/TDVX dos Samsung 2019 foi medida pelo upstream a 22-29 fps
+// na home (registro D1 8825), e descer do 0 ate um nivel bom levava dezenas
+// de segundos de tranco a CADA arranque. A recuperacao automatica continua
+// valendo (10 relatorios rapidos sobem um degrau); quem fixou os efeitos em
+// Ajustes nunca entra aqui. Fora do .tpk devolve sempre 0.
+int  ptv_partida_legado(const char *renderer);
 
 // Orcamento automatico pela RAM (MemTotal na LG, deviceMemory no Tizen). 0 =
 // RAM desconhecida.

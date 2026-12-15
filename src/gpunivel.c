@@ -73,6 +73,26 @@ static void aplicarEscada(void) {
           "automatic effects ladder");
 }
 
+// PARTIDA LEGADO SAMSUNG (fork Brabal01): no .tpk com GPU fraca (Mali-T/TDVX
+// das Samsung 2019, medidas a 22-29 fps na home - registro D1 8825) o
+// Automatico nao reprova a cada arranque a partir dos efeitos cheios: comeca
+// no degrau 2 (vidro Performance + fosco desligado, que e onde o preenchimento
+// pesa menos) e a recuperacao existente sobe degrau a degrau se a GPU der
+// conta (10 relatorios rapidos). So vale com o Automatico ligado: preferencia
+// fixa (prefFixa) e build forcada (NV_TPK_NIVEL_FORCADO, adaptativo=0) nunca
+// entram. O criterio mora em perfiltv (ptv_partida_legado) para ser testavel
+// sem GL; aqui fica so a mecanica da escada.
+#if !defined(NV_TPK_NIVEL_FORCADO)
+static void partida_legado(void) {
+  if (!adaptativo || prefFixa || !ptv_partida_legado(renderer)) return;
+  efeitos |= 3u; // passos 1 (vidro Performance) e 2 (fosco desligado)
+  degrau = 2;
+  printf("[gpu-nivel] Samsung legado: GPU fraca no .tpk, partida no degrau 2 "
+         "(recuperacao automatica ativa)\n");
+  fflush(stdout);
+}
+#endif
+
 static void reiniciarMedida(void) {
   decidido = bloqueado = 0;
   relatoCena = relatosLentos = relatosRapidos = relatosValidos = 0;
@@ -369,7 +389,9 @@ void gpun_iniciar(int w, int h) {
   adaptativo = 1;
   origem = "adaptativo";
   ler();
-  // Mesmo GPU fraca precisa da referencia no 0 antes de reduzir efeitos.
+  partida_legado(); // fork: .tpk + GPU fraca comeca no degrau 2 (ver acima)
+  // As demais plataformas seguem precisando da referencia no 0 antes de
+  // reduzir efeitos; a recuperacao automatica sobe degrau a degrau.
 #else
   { const char *e = getenv("NUVIO_GPU_NIVEL");
 #if defined(__APPLE__) || defined(NV_LINUX_DESKTOP)
@@ -411,6 +433,7 @@ void gpun_preferencia(int p) {
 #if defined(NV_TPK) || defined(NV_ANDROID) || defined(NV_WEBOS) || defined(NV_GPUN_TESTE)
   ler();
 #endif
+  partida_legado(); // fork: voltar ao Automatico reaplica a partida legada
   aplicar(nivel, "ajuste: automatico");
 #else
   (void)p;
@@ -431,6 +454,7 @@ void gpun_alvo_1080(void) {
     reiniciarMedida();
     adaptativo = 1; origem = "adaptativo"; nivel = 0;
     ler();
+    partida_legado(); // fork: a nova medicao em 1080p tambem parte do degrau 2
     aplicar(nivel, "interface em 1080p: mede de novo");
   }
 #else

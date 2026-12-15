@@ -86,6 +86,10 @@ static int gpuUtgardAtual = 0;
 void ptv_definir_gpu_utgard(int u) { gpuUtgardAtual = u ? 1 : 0; }
 int  ptv_gpu_utgard_atual(void) { return gpuUtgardAtual; }
 
+int ptv_partida_legado(const char *r) {
+  return ptv_plataforma() == PTV_TPK && ptv_gpu_fraca(r);
+}
+
 int ptv_gpu_utgard(const char *r) {
   const char *m = r ? strstr(r, "Mali-") : NULL;
   return m && m[5] == '4' && m[6] >= '0' && m[6] <= '9';
