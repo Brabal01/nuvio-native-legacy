@@ -96,6 +96,7 @@
 #include "watchstate_envio.h"
 #include "ajustes.h"
 #include "perfiltv.h"
+#include "idlecap.h" // fork V1.1: teto de quadros em ocioso (regra pura)
 #include "corviva.h"
 #include "catalogo.h"
 #include "iconeapp.h"
@@ -1812,6 +1813,11 @@ int main(int argc, char **argv) {
   int quadros = 0, janks = 0; double pior = 0;
   int playerUiPrevious = 0;
   SwapInt swapInt = {0};   // intervalo real entre swaps (swapint.h)
+  // FORK V1.1 (idlecap.h + latencia de tecla): marcas do ocioso e o medidor
+  // tecla->swap. Custo com o medidor parado: comparacoes por evento/quadro.
+  IdleCapEstado idleCap;
+  Uint32 latIni = 0, latMaior = 0, latSoma = 0;
+  int latN = 0;
 
   // TELEMETRIA POR FASE. O quadro pior custava 22ms num alvo de 20ms e nao
   // havia como saber ONDE. Os relogios sao de CPU (SDL_GetPerformanceCounter)
@@ -1851,6 +1857,8 @@ int main(int argc, char **argv) {
 #ifdef NV_TOUCH_UI
   int viewportModo = layout_modo_mobile();
 #endif
+  idlecap_evento(&idleCap, SDL_GetTicks()); // o arranque nao e ocioso
+  idlecap_upload(&idleCap, SDL_GetTicks());
   while (!app_quer_sair()
 #ifdef NV_SINAL_TERMINAR
          && !sinalTerminou
@@ -1876,9 +1884,31 @@ int main(int argc, char **argv) {
       if (fase != faseAnt) { faseAnt = fase; EM_ASM({ window.__nvFase = UTF8ToString($0); }, fase); }
     }
 #endif
+    // FORK V1.1 (idlecap.h): quieto ha 3 s, sem player/video/trailer/fpscena
+    // e sem arte pendente, o .tpk de GPU fraca espera o evento com o
+    // orcamento do quadro ocioso (50 ms) em vez de redesenhar a 60 fps. O
+    // WaitEventTimeout acorda no ato com qualquer evento (a fila e devolvida
+    // intacta ao PollEvent abaixo): latencia de tecla nao muda. Fora dessa
+    // classe o laco e o de sempre.
+#ifdef NV_TPK
+    if (ptv_gpu_fraca_atual() &&
+        idlecap_pode(&idleCap, frameStarted,
+                     player_aberto() || trailer_aberto() || video_ativo() ||
+                     fpscena_ativo())) {
+      int pe = 0;
+      tex_estatisticas(NULL, &pe, NULL, NULL, NULL);
+      unsigned espera = pe ? 0u : idlecap_espera(SDL_GetTicks() - frameStarted);
+      if (espera) {
+        SDL_Event we;
+        if (SDL_WaitEventTimeout(&we, (int)espera)) SDL_PushEvent(&we);
+      }
+    }
+#endif
     // Enquanto o detalhe existe ele fica com o teclado inteiro: a home
     // continua desenhada por baixo, mas nao deve reagir ao D-pad.
     while (SDL_PollEvent(&e)) {
+      idlecap_evento(&idleCap, SDL_GetTicks());
+      if (e.type == SDL_KEYDOWN && !latIni) latIni = SDL_GetTicks();
 #if defined(NV_ANDROID) && defined(NV_TOUCH_UI)
       if (android_toque_cancelado(&e)) {
         ponteiro_cancelar_toque();
@@ -2179,6 +2209,7 @@ int main(int argc, char **argv) {
     tex_bombear(3);
     fBomb = NV_DT(t0);
     fUplN = tex_upl_n; fUplB = tex_upl_bytes;
+    if (fUplN) idlecap_upload(&idleCap, agora); // fork V1.1: arte nova nao e ocioso
     t0 = NV_T0();
     app_atualizar(dt, agora);
     // COR VIVA: UMA vez por quadro, antes do desenho. Consome o pedido que o
@@ -2314,6 +2345,10 @@ int main(int argc, char **argv) {
     (void)frameStarted;
 #endif
     swapint_marca(&swapInt, (double)SDL_GetPerformanceCounter() * 1000.0 / perFreq);
+    // FORK V1.1: fecha a latencia tecla->swap deste quadro (medidor do [lat]).
+    if (latIni) { Uint32 dlat = SDL_GetTicks() - latIni;
+      if (dlat > latMaior) latMaior = dlat;
+      latSoma += dlat; latN++; latIni = 0; }
 #ifdef NV_ANDROID
     android_quadro();   // todo quadro apresentado, de qualquer tela (vigia #266)
 #endif
@@ -2422,6 +2457,14 @@ int main(int argc, char **argv) {
              rssMB(),
              memoria,
              dados_persistente() ? "" : "  <<< SEM PERSISTENCIA");
+      // FORK V1.1: latencia de tecla ate o swap, na mesma janela de 3 s do
+      // FPS= (linha propria: o formato do FPS= nao muda para os parsers).
+      if (latN) {
+        printf("[lat] teclas=%d max=%ums medio=%.1fms (tecla->swap, este aparelho)\n",
+               latN, latMaior, (double)latSoma / latN);
+        fflush(stdout);
+        latN = 0; latMaior = 0; latSoma = 0;
+      }
       // O medidor de desempenho na tela (desempenho.h) le os mesmos numeros.
       desempenho_amostra((float)(quadros * 1000.0 / (double)(agora - ultRelato)), (float)pior, janks,
                          quentes, (float)(bytesQ / 1048576.0), pend, tex_despejos, tex_despejos_quentes,
