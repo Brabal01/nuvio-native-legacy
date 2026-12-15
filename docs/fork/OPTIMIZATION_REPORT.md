@@ -96,6 +96,33 @@ Opravy V1.1 (commit `1d029f7fd`) a release inženýrství (`69aedbb41`):
    FFmpeg prefixu pro 6+; NuvioTpk40 FFmpeg/DTS nikdy neměl (upstream
    chování beze změny) — žádná kodeková ztráta pro Tpk40.
 
+## V2.0 (větev feature/v2-modern-tv-experience)
+
+První etapa moderního TV zážitku (design systém + preview), ne redesign
+všech obrazovek:
+
+1. **Design tokeny** `src/theme2.h`: Classic = stávající hodnoty upstreamu,
+   Modern = hlubší uhlově modré pozadí + větší rádius fokusu. Test
+   `tests/theme2.sh` **OK** (MSVC host).
+2. **Modern theme zapojeno**: `fork-tema.txt` s `moderno` → layout
+   Dinamica (existující Apple-TV styl upstreamu) přes nový
+   `ajustes_definir_home_layout` + blend pozadí za corviva v main.c.
+   Bez souboru beze změny.
+3. **UI preview workflow** (`.github/workflows/ui-preview.yml` +
+   `tools/preview-shot.sh`): Linux Xvfb + SDL renderuje skutečné obrazovky
+   aplikace (harness `ajustes_shot`, 12 scén) a publikuje PNG artefakty.
+   Limit: Modern theme se v shotech nezobrazí (aplikuje se v main.c mimo
+   harness) — zdokumentováno, nefalšováno.
+4. Funkční matice a desktop preview: `FEATURE_MATRIX.md`,
+   `DESKTOP_PREVIEW.md` (WSL/Linux cesta, na tomto Windows hostu nebyla
+   spustitelná).
+
+Vědomě **neuděláno** ve V2.0: přepis domovské/details/streamů/overlay/
+hledání (upstream už má Dinamica layout, paralelně ověřované streamy i
+paralelní HOME řádky; plný redesign na existující C rendereru je samostatná
+fáze V2.1 na desktop preview datech), nastavení UI pro fork přepínače
+(data-soubory jako upstream fps-cena pattern), screenshoty Modern.
+
 ## Limity V1
 
 - Žádné změny v přehrávači, síti, cache ani hlavní smyčce (bez TV důkazů je
