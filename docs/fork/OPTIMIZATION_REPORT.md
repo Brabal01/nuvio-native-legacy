@@ -196,6 +196,27 @@ Viditelné změny a funkční přepínače (`c82b2aab7`):
 CI: linux build gate běžel při poslední kontrole stále (annotace prázdné);
 screenshoty Classic/Modern z preview workflow. Žádné TV číslo se netvrdí.
 
+## V2.4 (větev feature/v2-4-first-playable-release)
+
+1. **CI ověřeno z API**: V2.2 ui-preview běh `49657912773` = **success**
+   (linux build ✓ 22:00:33–22:02:38, screenshoty Classic+Modern ✓,
+   artefakt `screenshots-ajustes-740f65…` existuje). Desktop GL oprava
+   z V2.2 tedy funguje na reálném runneru, ne jen v teorii. V2.3 běh
+   `49658914233` při poslední kontrole in_progress (linux build).
+2. **Czech First přepracováno**: místo přepisu `AJ_LEG_LINGUA/AJ_AUD_LINGUA`
+   je teď efektivní override přímo v `ling_legenda()/ling_audio()` —
+   uložené preference ani účet se nepřepisují, zapnutí/vypnutí působí
+   okamžitě, sekundární jazyky nedotčeny, žádný backup soubor k poškození.
+3. **Lokalizace kompletní pro fork volby**: 11 nových klíčů (6 labelů +
+   5 popisů) vloženo do `idioma_tab.h` a všech 29 paralelních tabulek
+   (CZ vlastní překlady, EN vlastní, ostatní EN placeholder dle upstream
+   praxe). `tools/idiomas.py` ověřuje: **6382×29 OK** (pořadí, zarovnání,
+   printf markery). Volby voleb používají existující klíče
+   (Clássico/Pequeno/Padrão/Grande/Automática/Desligado).
+4. **Poster faktor** přesunut do čisté funkce `tema2_poster_fator`
+   (testováno); log startu obsahuje `fork-v2.4`.
+5. **Instalace/rollback**: `docs/fork/INSTALL_TPK40.md`.
+
 ## Limity V1
 
 - Žádné změny v přehrávači, síti, cache ani hlavní smyčce (bez TV důkazů je
