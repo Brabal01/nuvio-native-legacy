@@ -85,6 +85,7 @@ static void aplicarEscada(void) {
 #if !defined(NV_TPK_NIVEL_FORCADO)
 static void partida_legado(void) {
   if (!adaptativo || prefFixa || !ptv_partida_legado(renderer)) return;
+  if (ajustes_fork_legado_desligado()) return; // fork V2.3: Ajustes pode desligar
   efeitos |= 3u; // passos 1 (vidro Performance) e 2 (fosco desligado)
   degrau = 2;
   printf("[gpu-nivel] Samsung legado: GPU fraca no .tpk, partida no degrau 2 "

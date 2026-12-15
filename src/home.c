@@ -58,6 +58,7 @@ static void heroTempoInicio(int indice) {
 #include "colecoes.h"
 #include "colfileiras.h"
 #include "addons.h"   /* addons_nome_por_id: o addon de um grupo de colecoes */
+#include "theme2.h"   // fork V2.3: tokens Modern (acento/texto) na home
 #include "gif.h"
 #include "gifcolecao.h"
 #include "badges.h"
@@ -346,6 +347,25 @@ static int editorial(TipoFileira t) {
       || t == FILEIRA_SOCIAL;
 }
 
+
+// FORK V2.3: no tema Modern a cor de destaque (anel de foco, progresso,
+// metadados) e o token `acento` do tema; no Classic continua a cor viva
+// da arte (ajustes_acento), como sempre foi.
+static void fork_acento(float *r, float *g, float *b) {
+  if (tema2_modo() == TEMA2_MODERNO) {
+    Tema2 t;
+    tema2_obter(TEMA2_MODERNO, &t);
+    *r = t.acento[0]; *g = t.acento[1]; *b = t.acento[2];
+  } else ajustes_acento(r, g, b);
+}
+// FORK V2.3: fator de tamanho de poster (AJ_FORK_POSTER aplicado sobre o
+// gfx_poster_k padrao; Classic/Standard = 1.0, sem mudanca).
+static float fork_poster_k(void) {
+  float base = gfx_poster_k(); // o fator padrao (escala de UI), sem recursao
+  static const float f[3] = { 0.85f, 1.0f, 1.18f };
+  int v = ajustes_fork_poster();
+  return base * f[v >= 0 && v < 3 ? v : 1];
+}
 
 static Foco foco;
 static HomeItem itemFoco;      // preenchido durante o desenho, lido pela transicao
@@ -814,7 +834,7 @@ static float homeTextoLargura(float largura) {
        : largura;
 }
 static float escalaPosterTelefone(void) {
-  return homeRetratoTelefone() ? homeLarguraUtil() * 0.28f / (NV_CARD_W * gfx_poster_k()) : 1.0f;
+  return homeRetratoTelefone() ? homeLarguraUtil() * 0.28f / (NV_CARD_W * fork_poster_k()) : 1.0f;
 }
 
 // A tela larga de um telefone precisa deixar uma fileira ao alcance sem
@@ -954,10 +974,10 @@ static int cartazPadrao(void) {
 static float escalaCartazPadrao(void) {
   // Em px reais: a escala de texto engorda o topo (hero, titulos) mas nao o
   // cartaz; o teto nunca fica abaixo do que seria com a escala em 100%.
-  float teto = (NV_TELA_H / gfx_poster_k() - topoFileiras() - NV_LEGACY_ROW_HEAD_H - NV_PAD_CARTAZ_FOLGA)
+  float teto = (NV_TELA_H / fork_poster_k() - topoFileiras() - NV_LEGACY_ROW_HEAD_H - NV_PAD_CARTAZ_FOLGA)
              / NV_PAD_CARTAZ_H;
   float e = escalaDoAjuste();
-  if (homeRetratoTelefone()) e *= homeLarguraUtil() * 0.28f / (NV_PAD_CARTAZ_W * gfx_poster_k());
+  if (homeRetratoTelefone()) e *= homeLarguraUtil() * 0.28f / (NV_PAD_CARTAZ_W * fork_poster_k());
   return e < teto ? e : teto;
 }
 
@@ -968,10 +988,10 @@ static float escalaCartazPadrao(void) {
 // catalogo. Cartaz sempre 2:3, mesmo com "posteres deitados": a pasta pediu
 // pôster.
 static void medidaColecao(int forma, float *w, float *h) {
-  float pw = cartazPadrao() ? escalaCartazPadrao() * (NV_PAD_CARTAZ_W * gfx_poster_k())
-                            : escalaDoAjuste() * escalaPosterTelefone() * (NV_CARD_W * gfx_poster_k());
-  float ph = cartazPadrao() ? escalaCartazPadrao() * (NV_PAD_CARTAZ_H * gfx_poster_k())
-                            : escalaDoAjuste() * escalaPosterTelefone() * (NV_CARD_H * gfx_poster_k());
+  float pw = cartazPadrao() ? escalaCartazPadrao() * (NV_PAD_CARTAZ_W * fork_poster_k())
+                            : escalaDoAjuste() * escalaPosterTelefone() * (NV_CARD_W * fork_poster_k());
+  float ph = cartazPadrao() ? escalaCartazPadrao() * (NV_PAD_CARTAZ_H * fork_poster_k())
+                            : escalaDoAjuste() * escalaPosterTelefone() * (NV_CARD_H * fork_poster_k());
   switch (forma) {
     case COL_FORMA_QUADRADO: *w = ph;  *h = ph;  break;
     case COL_FORMA_POSTER:   *w = pw;  *h = ph;  break;
@@ -981,9 +1001,9 @@ static void medidaColecao(int forma, float *w, float *h) {
       // maior. A preferencia da fileira e o teto de retrato seguem abaixo.
       if (telefoneui_ativo()) {
         float e = escalaDoAjuste() * escalaPosterTelefone();
-        *w = e * (NV_CARD_LAND_W * gfx_poster_k());
-        *h = e * (NV_CARD_LAND_H * gfx_poster_k());
-      } else { *w = 360.0f * gfx_poster_k(); *h = 203.0f * gfx_poster_k(); }
+        *w = e * (NV_CARD_LAND_W * fork_poster_k());
+        *h = e * (NV_CARD_LAND_H * fork_poster_k());
+      } else { *w = 360.0f * fork_poster_k(); *h = 203.0f * fork_poster_k(); }
       break;
   }
 }
@@ -992,34 +1012,34 @@ static float larguraDe(TipoFileira t) {
   switch (t) {
     case FILEIRA_POSTER:
       return layoutHome() == HOME_LAYOUT_PADRAO
-        ? escalaCartazPadrao() * NV_PAD_CARTAZ_W * gfx_poster_k()
-        : escalaDoAjuste() * escalaPosterTelefone() * NV_CARD_W * gfx_poster_k();
-    case FILEIRA_CONTINUE: return NV_DESTAQUE_W * gfx_poster_k();
+        ? escalaCartazPadrao() * NV_PAD_CARTAZ_W * fork_poster_k()
+        : escalaDoAjuste() * escalaPosterTelefone() * NV_CARD_W * fork_poster_k();
+    case FILEIRA_CONTINUE: return NV_DESTAQUE_W * fork_poster_k();
     // Opção editorial já existente: card panorâmico 16:9.
     case FILEIRA_DESTAQUE: return layoutHome() == HOME_LAYOUT_DINAMICA
-                                ? NV_DIN_DEST_W * gfx_poster_k() : NV_DESTAQUE_EDITORIAL_W * gfx_poster_k();
-    case FILEIRA_TOP10_NUM: return (NV_CARD_W * gfx_poster_k()) * escalaPosterTelefone();
-    case FILEIRA_LINHA_TEMPO: return (NV_CARD_W * gfx_poster_k());
-    case FILEIRA_FICHA:    return NV_FICHA_W * gfx_poster_k();
-    case FILEIRA_PALCO:    return (NV_CARD_W * gfx_poster_k()) * NV_PALCO_ESC;
-    case FILEIRA_POSTER_GRANDE: return (NV_POSTER_G_W * gfx_poster_k());
+                                ? NV_DIN_DEST_W * fork_poster_k() : NV_DESTAQUE_EDITORIAL_W * fork_poster_k();
+    case FILEIRA_TOP10_NUM: return (NV_CARD_W * fork_poster_k()) * escalaPosterTelefone();
+    case FILEIRA_LINHA_TEMPO: return (NV_CARD_W * fork_poster_k());
+    case FILEIRA_FICHA:    return NV_FICHA_W * fork_poster_k();
+    case FILEIRA_PALCO:    return (NV_CARD_W * fork_poster_k()) * NV_PALCO_ESC;
+    case FILEIRA_POSTER_GRANDE: return (NV_POSTER_G_W * fork_poster_k());
     case FILEIRA_HEROI_DIVIDIDO: return divArteH() * 2.0f / 3.0f;
-    case FILEIRA_REDONDA:  return (NV_REDONDA_D * gfx_poster_k());
+    case FILEIRA_REDONDA:  return (NV_REDONDA_D * fork_poster_k());
     case FILEIRA_HEROI:    return homeLarguraUtil();   // o cartão É a fileira
-    case FILEIRA_LARGA:    return NV_DIN_LARGA_W * gfx_poster_k();
+    case FILEIRA_LARGA:    return NV_DIN_LARGA_W * fork_poster_k();
     // Opção adicional da referência: maior e quase quadrada, em 4:3.
-    case FILEIRA_DESTAQUE_QUADRADO: return NV_DESTAQUE_QUADRADO_W * gfx_poster_k();
-    case FILEIRA_COLECAO: return 480.0f * gfx_poster_k();
-    case FILEIRA_SERVICO: return 360.0f * gfx_poster_k();
-    case FILEIRA_SOCIAL: return 540.0f * gfx_poster_k();
-    case FILEIRA_TOP10: return 212.0f * gfx_poster_k();
-    case FILEIRA_RETORNO: return 680.0f * gfx_poster_k();
-    case FILEIRA_CATALOGOS: return 360.0f * gfx_poster_k();
+    case FILEIRA_DESTAQUE_QUADRADO: return NV_DESTAQUE_QUADRADO_W * fork_poster_k();
+    case FILEIRA_COLECAO: return 480.0f * fork_poster_k();
+    case FILEIRA_SERVICO: return 360.0f * fork_poster_k();
+    case FILEIRA_SOCIAL: return 540.0f * fork_poster_k();
+    case FILEIRA_TOP10: return 212.0f * fork_poster_k();
+    case FILEIRA_RETORNO: return 680.0f * fork_poster_k();
+    case FILEIRA_CATALOGOS: return 360.0f * fork_poster_k();
     default:               if (cartazPadrao())
-                             return escalaCartazPadrao() * (NV_PAD_CARTAZ_W * gfx_poster_k());
+                             return escalaCartazPadrao() * (NV_PAD_CARTAZ_W * fork_poster_k());
                            return escalaDoAjuste() * escalaPosterTelefone() *
-                             (ajustes_posteres_deitados() ? (NV_CARD_LAND_W * gfx_poster_k())
-                                                          : (NV_CARD_W * gfx_poster_k()));
+                             (ajustes_posteres_deitados() ? (NV_CARD_LAND_W * fork_poster_k())
+                                                          : (NV_CARD_W * fork_poster_k()));
   }
 }
 // Quantos titulos o hero percorre. Vem do catalogo quando existe.
@@ -1518,41 +1538,41 @@ static float alturaDe(TipoFileira t) {
   switch (t) {
     case FILEIRA_POSTER:
       return layoutHome() == HOME_LAYOUT_PADRAO
-        ? escalaCartazPadrao() * NV_PAD_CARTAZ_H * gfx_poster_k()
-        : escalaDoAjuste() * escalaPosterTelefone() * NV_CARD_H * gfx_poster_k();
-    case FILEIRA_CONTINUE: return NV_DESTAQUE_H * gfx_poster_k();
+        ? escalaCartazPadrao() * NV_PAD_CARTAZ_H * fork_poster_k()
+        : escalaDoAjuste() * escalaPosterTelefone() * NV_CARD_H * fork_poster_k();
+    case FILEIRA_CONTINUE: return NV_DESTAQUE_H * fork_poster_k();
     case FILEIRA_DESTAQUE: return layoutHome() == HOME_LAYOUT_DINAMICA
-                                ? NV_DIN_DEST_H * gfx_poster_k() : NV_DESTAQUE_EDITORIAL_H * gfx_poster_k();
-    case FILEIRA_TOP10_NUM: return (NV_CARD_H * gfx_poster_k()) * escalaPosterTelefone();
+                                ? NV_DIN_DEST_H * fork_poster_k() : NV_DESTAQUE_EDITORIAL_H * fork_poster_k();
+    case FILEIRA_TOP10_NUM: return (NV_CARD_H * fork_poster_k()) * escalaPosterTelefone();
     case FILEIRA_LINHA_TEMPO:
-    case FILEIRA_FICHA:    return (NV_CARD_H * gfx_poster_k());
-    case FILEIRA_PALCO:    return (NV_CARD_H * gfx_poster_k()) * NV_PALCO_ESC;
-    case FILEIRA_POSTER_GRANDE: return (NV_POSTER_G_H * gfx_poster_k());
+    case FILEIRA_FICHA:    return (NV_CARD_H * fork_poster_k());
+    case FILEIRA_PALCO:    return (NV_CARD_H * fork_poster_k()) * NV_PALCO_ESC;
+    case FILEIRA_POSTER_GRANDE: return (NV_POSTER_G_H * fork_poster_k());
     case FILEIRA_HEROI_DIVIDIDO: return divArteH();
-    case FILEIRA_REDONDA:  return (NV_REDONDA_D * gfx_poster_k());
+    case FILEIRA_REDONDA:  return (NV_REDONDA_D * fork_poster_k());
     case FILEIRA_HEROI:    return homeLarguraUtil() * NV_HEROI_ASPECT;
-    case FILEIRA_LARGA:    return NV_DIN_LARGA_H * gfx_poster_k();
-    case FILEIRA_DESTAQUE_QUADRADO: return NV_DESTAQUE_QUADRADO_H * gfx_poster_k();
-    case FILEIRA_COLECAO: return 270.0f * gfx_poster_k();
-    case FILEIRA_SERVICO: return 203.0f * gfx_poster_k();
+    case FILEIRA_LARGA:    return NV_DIN_LARGA_H * fork_poster_k();
+    case FILEIRA_DESTAQUE_QUADRADO: return NV_DESTAQUE_QUADRADO_H * fork_poster_k();
+    case FILEIRA_COLECAO: return 270.0f * fork_poster_k();
+    case FILEIRA_SERVICO: return 203.0f * fork_poster_k();
     case FILEIRA_SOCIAL:
-      if (ajustes_amigos_estilo() != 5 && amigosfil_convite()) return (NV_DESTAQUE_H + 76.0f) * gfx_poster_k();
+      if (ajustes_amigos_estilo() != 5 && amigosfil_convite()) return (NV_DESTAQUE_H + 76.0f) * fork_poster_k();
       switch (ajustes_amigos_estilo()) {
-        case 0: return (NV_DESTAQUE_H + 76.0f) * gfx_poster_k();
-        case 1: return 320.0f * gfx_poster_k();
-        case 2: return 410.0f * gfx_poster_k();
-        case 3: return 112.0f * gfx_poster_k();
-        case 4: return 376.0f * gfx_poster_k();
-        default: return 240.0f * gfx_poster_k();
+        case 0: return (NV_DESTAQUE_H + 76.0f) * fork_poster_k();
+        case 1: return 320.0f * fork_poster_k();
+        case 2: return 410.0f * fork_poster_k();
+        case 3: return 112.0f * fork_poster_k();
+        case 4: return 376.0f * fork_poster_k();
+        default: return 240.0f * fork_poster_k();
       }
-    case FILEIRA_RETORNO: return 178.0f * gfx_poster_k();
-    case FILEIRA_TOP10: return 320.0f * gfx_poster_k();
-    case FILEIRA_CATALOGOS: return 203.0f * gfx_poster_k();
+    case FILEIRA_RETORNO: return 178.0f * fork_poster_k();
+    case FILEIRA_TOP10: return 320.0f * fork_poster_k();
+    case FILEIRA_CATALOGOS: return 203.0f * fork_poster_k();
     default:               if (cartazPadrao())
-                             return escalaCartazPadrao() * (NV_PAD_CARTAZ_H * gfx_poster_k());
+                             return escalaCartazPadrao() * (NV_PAD_CARTAZ_H * fork_poster_k());
                            return escalaDoAjuste() * escalaPosterTelefone() *
-                             (ajustes_posteres_deitados() ? (NV_CARD_LAND_H * gfx_poster_k())
-                                                          : (NV_CARD_H * gfx_poster_k()));
+                             (ajustes_posteres_deitados() ? (NV_CARD_LAND_H * fork_poster_k())
+                                                          : (NV_CARD_H * fork_poster_k()));
   }
 }
 static int temRotulo(TipoFileira t) {
@@ -1705,7 +1725,7 @@ static void desenhaFaixaAberta(const CatItem *ci, int r, float px, float py,
   // 5. Progresso em andamento: fio na base, dentro do raio do card.
   if (ci->progresso > 0 && ci->progresso < 90) {
     float fx = px + pad, fw = w - pad * 2, fy = py + h - 12.0f * esc, fh = 4.0f;
-    float ar, ag, ab; ajustes_acento(&ar, &ag, &ab);
+    float ar, ag, ab; fork_acento(&ar, &ag, &ab);
     gfx_cor((GfxRect){ fx, fy, fw, fh }, 0.5f, 1, 1, 1, 0.22f * a);
     // Anda do valor anterior ate o novo, como no Continuar (revela.h).
     float prog = revela_progresso(ci->imdb, ci->temporada, ci->episodio,
@@ -1765,7 +1785,7 @@ static float limita43(float fator, float e) {
   // O foco cresce para BAIXO no 4:3 (cardY), e o anel fica por fora.
   hMax = hMax / (1.0f + escalaDe(FILEIRA_DESTAQUE_QUADRADO))
        - (ajustes_borda_foco() ? NV_ANEL_FOCO : 0.0f);
-  eMax = hMax / (NV_DESTAQUE_QUADRADO_H * gfx_poster_k());
+  eMax = hMax / (NV_DESTAQUE_QUADRADO_H * fork_poster_k());
   if (eMax < 1.0f) eMax = 1.0f;
   teto = fator >= fil_tipo_fator(FIL_TIPO_DESTAQUE_QUADRADO_G)
        ? eMax : 1.0f + (eMax - 1.0f) * 0.5f;
@@ -1790,7 +1810,7 @@ static float limitaPosterG(float e) {
   hMax = NV_TELA_H - (topoFileiras() + NV_LEGACY_ROW_HEAD_H) - NV_43_FOLGA_BASE;
   hMax = hMax / (1.0f + escalaDe(FILEIRA_POSTER_GRANDE))
        - (ajustes_borda_foco() ? NV_ANEL_FOCO : 0.0f);
-  return e * (NV_POSTER_G_H * gfx_poster_k()) > hMax ? hMax / (NV_POSTER_G_H * gfx_poster_k()) : e;
+  return e * (NV_POSTER_G_H * fork_poster_k()) > hMax ? hMax / (NV_POSTER_G_H * fork_poster_k()) : e;
 }
 // A fileira do Pôster grande, ou a pasta vestida dele. A pasta so entra nos
 // tamanhos novos (fator > 1): o M de sempre nao muda de medida.
@@ -5833,7 +5853,7 @@ static void desenhaAtalhos(int r, float y) {
     // dito pelo tamanho e pela animacao do cartaz — o que sai e so a borda.
     if (!redonda && f > .01f && ajustes_borda_foco()) {
       float menor = cw < ch ? cw : ch;
-      float ar, ag, ab; ajustes_acento(&ar, &ag, &ab);
+      float ar, ag, ab; fork_acento(&ar, &ag, &ab);
       if (ajustes_vidro()) gfx_vidro_cartao(card, raio, f, 1.0f);
       else
       gfx_cor((GfxRect){x - NV_ANEL_FOCO, cy - NV_ANEL_FOCO,
@@ -6587,7 +6607,7 @@ static void palcoTexto(int r, int c, GfxRect p, float a) {
   const CatItem *it = cat_item_exato(fileiraItemIndice(&fileiras[r], c));
   float x = p.x, y = p.y, ar, ag, ab;
   if (!it || a < .004f) return;
-  ajustes_acento(&ar, &ag, &ab);
+  fork_acento(&ar, &ag, &ab);
   if (it->genero[0]) {
     char up[sizeof it->genero * 2];
     idioma_maiusc_em(ajustes_idioma(), up, sizeof up, it->genero);
@@ -6808,7 +6828,7 @@ static void desenhaLinhaTempo(int r, float topoFil, float top, float passo, floa
   prog = anim_clamp((float)(Uint32)(agora - tempoEntraEm[r]) / 900.0f, 0.0f, 1.0f);
   prog = 1.0f - (1.0f - prog) * (1.0f - prog) * (1.0f - prog);
   tempoCol[r] = anim_mola(tempoCol[r], (float)alvo, dt, NV_MOLA_FOCO);
-  ajustes_acento(&ar, &ag, &ab);
+  fork_acento(&ar, &ag, &ab);
 #define XCOL(k) (homeConteudoX() + (k) * passo - scrollX[r] + lw * 0.5f + bordaX(r))
   x0 = XCOL(0.0f); xN = XCOL((float)(fl->n - 1));
   if (fl->n == 1) xN = x0 + lw;
@@ -6864,7 +6884,7 @@ static void desenhaPilha(const Fileira *f, int coluna, int stackN, float px, flo
   // The preview already supplies its scale; default/large rows retain it.
   if (telefoneui_ativo()) s = fminf(s, h / alturaDe(FILEIRA_TOP10));
   // Sem placa de fundo: os cartazes empilhados ja formam o card.
-  s *= gfx_poster_k();   // a pilha e arte: mantem o tamanho real na escala de texto
+  s *= fork_poster_k();   // a pilha e arte: mantem o tamanho real na escala de texto
   int count=stackN<6?stackN:6;
   for(int k=0;k<count;k++) {
     const CatItem *it=cat_item_exato(fileiraItemIndice(f, coluna + k));if(!it)continue;
@@ -7284,7 +7304,7 @@ static void desenhaRedonda(const CatItem *ci, GLuint t, const char *caminho,
                            float px, float py, float d, float f) {
   float pad = 5.0f * f, ar, ag, ab;
   GfxRect disco = { px, py, d, d }, miolo = { px + pad, py + pad, d - pad * 2, d - pad * 2 };
-  ajustes_acento(&ar, &ag, &ab);
+  fork_acento(&ar, &ag, &ab);
   if (f > 0.01f && ajustes_borda_foco())
     gfx_rect(disco, 0, GFX_DISCO, 0, 0, 0, 0, ar, ag, ab, f);
   gfx_rect(miolo, 0, GFX_DISCO, 0, 0, 0, 0, NV_COR_ESQUELETO_R, NV_COR_ESQUELETO_G,
@@ -7328,7 +7348,7 @@ static void desenhaHeroiCard(const CatItem *ci, int completo, const char *texto,
   const float pad = completo ? NV_HEROI_PAD : 32.0f;
   GfxRect card = { px, py, w, h };
   if (f > 0.01f && ajustes_borda_foco()) {
-    float ar, ag, ab; ajustes_acento(&ar, &ag, &ab);
+    float ar, ag, ab; fork_acento(&ar, &ag, &ab);
     gfx_cor((GfxRect){px - NV_ANEL_FOCO, py - NV_ANEL_FOCO,
                      w + 2 * NV_ANEL_FOCO, h + 2 * NV_ANEL_FOCO},
             (raio * h + NV_ANEL_FOCO) / (h + 2 * NV_ANEL_FOCO), ar, ag, ab, f);
@@ -7499,7 +7519,7 @@ static void pintarCartao(const CartaoFoco *k, float raio) {
           if (f > 0.01f && ajustes_borda_foco()) {
             GfxRect borda = { px - NV_ANEL_FOCO, py - NV_ANEL_FOCO,
                               w + NV_ANEL_FOCO * 2, h + NV_ANEL_FOCO * 2 };
-            float ar, ag, ab; ajustes_acento(&ar, &ag, &ab);
+            float ar, ag, ab; fork_acento(&ar, &ag, &ab);
             // RAIO DE FORA = raio do cartaz + espessura do anel, em pixels,
             // normalizado pelo lado menor DA BORDA. Passar o `raio` do cartaz
             // direto dava um canto de fora mais fechado que o de dentro — as
@@ -7989,9 +8009,18 @@ static void home_desenhar_(Uint32 agora) {
       TxtLinha tl;
       float fimTit;
       { float k = animFocoFil[r];
-        int cr = 168 + (int)((245 - 168) * k + 0.5f);
-        int cg = 173 + (int)((246 - 173) * k + 0.5f);
-        int cb = 181 + (int)((249 - 181) * k + 0.5f);
+        int cr, cg, cb;
+        if (tema2_modo() == TEMA2_MODERNO) { // fork V2.3: texto2 -> texto do tema
+          Tema2 tt;
+          tema2_obter(TEMA2_MODERNO, &tt);
+          cr = (int)(tt.texto2[0] * 255 + (tt.texto[0] - tt.texto2[0]) * 255 * k + 0.5f);
+          cg = (int)(tt.texto2[1] * 255 + (tt.texto[1] - tt.texto2[1]) * 255 * k + 0.5f);
+          cb = (int)(tt.texto2[2] * 255 + (tt.texto[2] - tt.texto2[2]) * 255 * k + 0.5f);
+        } else {
+          cr = 168 + (int)((245 - 168) * k + 0.5f);
+          cg = 173 + (int)((246 - 173) * k + 0.5f);
+          cb = 181 + (int)((249 - 181) * k + 0.5f);
+        }
         const float maxW = homeRetratoTelefone() ? homeLarguraUtil() - 76.0f : NV_TELA_W - homeConteudoX() - 180.0f;
         const int mudo = tipo == FILEIRA_SOCIAL && ajustes_amigos_estilo() == 3 && !amigosfil_convite();
         const float og = gfx_opacidade_grupo;
@@ -8206,7 +8235,7 @@ static void home_desenhar_(Uint32 agora) {
             // contrasta com ela; sem repetir "Entre amigos", que ja e o titulo da
             // fileira logo acima (revisao da home, 29/09/2026).
             GfxRect b={px,py,w,h};
-            float ar,ag,ab; ajustes_acento(&ar,&ag,&ab);
+            float ar,ag,ab; fork_acento(&ar,&ag,&ab);
             int t1=ajustes_tinta_foco(), t2=ajustes_tinta_foco2();
             gfx_cor(b,.055f,ar,ag,ab,1);
             if(f>.01f)gfx_rect(b,0,GFX_ANEL,0,.008f,0,.055f,t1/255.0f,t1/255.0f,t1/255.0f,f);

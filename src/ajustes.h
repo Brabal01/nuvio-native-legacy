@@ -361,6 +361,9 @@ enum { HOME_LAYOUT_MODERNA = 0, HOME_LAYOUT_PADRAO = 1, HOME_LAYOUT_DINAMICA = 2
        HOME_LAYOUT_N = 3 };
 int   ajustes_home_layout(void);
 int   ajustes_fork_tema(void); // fork V2.2: 0 Classic, 1 Modern (tema2_modo resolve a precedencia)
+int   ajustes_fork_poster(void); // fork V2.3: 0 Pequeno, 1 Padrao, 2 Grande
+int   ajustes_fork_idlecap_ativo(void); // fork V2.3: 1 = teto de quadros ligado
+int   ajustes_fork_legado_desligado(void); // fork V2.3: 1 = partida legada desligada
 int   ajustes_hero_fonte(void);         // origem local da arte do hero (ARTEHERO_*)
 // 1 = destaque/detalhe com foto diferente da do card (regra em artehero.h).
 int   ajustes_hero_arte_diferente(void);

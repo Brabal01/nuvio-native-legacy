@@ -354,3 +354,7 @@
   0, /* hero logo and information size: Normal */
   0, /* folder hero details: On (V_LIGA 0) */
   0, /* fork V2.2 tema da interface: Classic */
+  1, /* fork V2.3 poster: Padrao */
+  0, /* fork V2.3 idlecap: Automatico */
+  0, /* fork V2.3 legado: Automatico */
+  0, /* fork V2.3 Czech First: Desligado */

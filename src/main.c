@@ -2377,7 +2377,7 @@ int main(int argc, char **argv) {
     }
 #ifdef NV_TPK
     quadroIdle = 0;
-    if (!semIdleCap && ptv_gpu_fraca_atual() &&
+    if (!semIdleCap && ajustes_fork_idlecap_ativo() && ptv_gpu_fraca_atual() &&
         idlecap_pode(&idleCap, SDL_GetTicks(),
                      player_aberto() || trailer_aberto() || video_ativo() ||
                      fpscena_ativo())) {
