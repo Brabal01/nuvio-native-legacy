@@ -3387,6 +3387,15 @@ void ajustes_definir_ocultar_filmes_vistos(int ligado) {
 }
 static void riscoNotar(int op, int antes);
 void ajustes_definir_vidro(int ligado) { int a = valor[AJ_VIDRO]; valor[AJ_VIDRO] = ligado ? 0 : 1; AJ_COM_ORIGEM(AJLOG_CENTRAL, gravar()); riscoNotar(AJ_VIDRO, a); }
+// FORK V2: mesmo padrao do vidro, para o tema Modern (main.c) escolher o
+// layout Dinamica (estilo Apple TV) a pedido do usuario via fork-tema.txt.
+void ajustes_definir_home_layout(int layout) {
+  int a = valor[AJ_HOME_LAYOUT];
+  if (layout < 0 || layout >= HOME_LAYOUT_N) layout = HOME_LAYOUT_MODERNA;
+  valor[AJ_HOME_LAYOUT] = layout;
+  AJ_COM_ORIGEM(AJLOG_CENTRAL, gravar());
+  riscoNotar(AJ_HOME_LAYOUT, a);
+}
 #ifdef __EMSCRIPTEN__
 // .wgt: o navegador nao abre socket TCP/UDP (motor impossivel) e o P2P fica
 // escondido la (ajustes_ux_tela.inc), inclusive o do servidor Stremio
@@ -3602,6 +3611,7 @@ int ajustes_home_layout(void) {
   int v = valor[AJ_HOME_LAYOUT];
   return v >= 0 && v < HOME_LAYOUT_N ? v : HOME_LAYOUT_MODERNA;
 }
+// (ajustes_definir_home_layout fica junto do definir_vidro, no padrao dele.)
 int ajustes_hero_arte_diferente(void) { return lig(AJ_HERO_ARTE_DIF); }
 int ajustes_hero_fonte(void) {
   int v = valor[AJ_HERO_FUNDO];

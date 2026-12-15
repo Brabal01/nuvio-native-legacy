@@ -98,6 +98,7 @@
 #include "perfiltv.h"
 #include "idlecap.h" // fork V1.1: teto de quadros em ocioso (regra pura)
 #include "latmed.h"  // fork V1.2: percentis da latencia tecla->swap
+#include "theme2.h"  // fork V2: tokens Classico/Modern (fork-tema.txt)
 #include "corviva.h"
 #include "catalogo.h"
 #include "iconeapp.h"
@@ -1629,6 +1630,20 @@ int main(int argc, char **argv) {
   gputempo_iniciar();   // GPU clock per frame: Android diagnostic, opt-in (gputempo.h)
   int gpuPref = ajustes_gpu_efeitos();
   if (gpuPref) gpun_preferencia(gpuPref);
+  { // FORK V2: tema pela pasta de dados. "moderno" no fork-tema.txt liga o
+    // tema Modern (fundo mais profundo + layout Dinamica); sem arquivo ou
+    // com "classico" nao toca em nada que o usuario ja configurou.
+    char *tf = dados_ler("fork-tema.txt");
+    int modo = tema2_ler_arquivo(tf);
+    if (tf) free(tf);
+    if (modo == TEMA2_MODERNO) {
+      tema2Moderno = 1;
+      tema2_obter(TEMA2_MODERNO, &tema2Atual);
+      ajustes_definir_home_layout(HOME_LAYOUT_DINAMICA);
+      printf("[fork] tema Modern ativo (fork-tema.txt): layout Dinamica + fundo do tema\n");
+      fflush(stdout);
+    }
+  }
   if (ajustes_720p()) gpun_forcar_720();
   else if (ajustes_1080p() && dw > (int)NV_TELA_W) gpun_alvo_1080();
   // Scale to the granted drawable, including 1080p when 4K is refused.
@@ -1829,6 +1844,8 @@ int main(int argc, char **argv) {
   Uint32 latTs = 0, latFilaMaior = 0, latFilaSoma = 0;
   int latTeclas = 0, latQuadros = 0;
   LatMed latMed = {0};
+  Tema2 tema2Atual; int tema2Moderno = 0; // fork V2 (theme2.h)
+  tema2_obter(TEMA2_CLASSICO, &tema2Atual);
 
   // TELEMETRIA POR FASE. O quadro pior custava 22ms num alvo de 20ms e nao
   // havia como saber ONDE. Os relogios sao de CPU (SDL_GetPerformanceCounter)
@@ -2268,6 +2285,13 @@ int main(int argc, char **argv) {
     ajustes_idioma_auto_tick();   // locale da TV (webOS): chega de um fio
     corviva_quadro(dt, ajustes_cor_viva(), ajustes_cor_logo(),
                    ajustes_animacoes_reduzidas());
+    // FORK V2: no tema Modern a base do fundo aproxima-se do token do tema
+    // (o matiz da arte da cor viva continua por cima, atenuado a 35%).
+    if (tema2Moderno) {
+      int ci;
+      for (ci = 0; ci < 3; ci++)
+        nv_cor_fundo_viva[ci] = nv_cor_fundo_viva[ci] * 0.35f + tema2Atual.fundo[ci] * 0.65f;
+    }
     ajustes_textura_quadro();   // Textura: a do titulo em cena vai ao gfx
     fUpd = NV_DT(t0);
 
