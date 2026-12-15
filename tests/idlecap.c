@@ -41,6 +41,19 @@ int main(void) {
   assert(idlecap_espera(50) == 0u);
   assert(idlecap_espera(500) == 0u);
 
+  // V1.2 (deadline pos-render): o restante desconta o tempo JA gasto.
+  // Duracoes exigidas: 5, 16, 25, 40, 50, 62 e 100 ms (inicio em 1000).
+  assert(idlecap_restante(1000u, 1005u) == 45u); // quadro de 5 ms
+  assert(idlecap_restante(1000u, 1016u) == 34u); // 16 ms (1 quadro a 60)
+  assert(idlecap_restante(1000u, 1025u) == 25u); // 25 ms
+  assert(idlecap_restante(1000u, 1040u) == 10u); // 40 ms: NAO soma 50 cheios
+  assert(idlecap_restante(1000u, 1050u) == 0u);  // 50 ms: no teto
+  assert(idlecap_restante(1000u, 1062u) == 0u);  // 62 ms: nunca espera
+  assert(idlecap_restante(1000u, 1100u) == 0u);  // 100 ms: nunca espera
+  // Virada de relogio no meio do quadro.
+  assert(idlecap_restante(0xFFFFFFF0u, 0xFFFFFFF0u + 10u) == 40u);
+  assert(idlecap_restante(0xFFFFFFF0u, 20u) == 14u); // 36 ms decorridos
+
   printf("idlecap: OK\n");
   return 0;
 }

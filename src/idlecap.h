@@ -47,4 +47,13 @@ static inline unsigned idlecap_espera(unsigned decorrido) {
   return decorrido < NV_IDLECAP_QUADRO_MS ? NV_IDLECAP_QUADRO_MS - decorrido : 0u;
 }
 
+// V1.2: o prazo e medido do inicio do quadro ATE AGORA, renderizacao ja
+// incluida (o lugar certo e depois do swap): um quadro de 40 ms espera
+// 10 ms, um de 5 ms espera 45 ms, um de 62 ms nao espera nada. Esperar
+// 50 ms fixos antes de desenhar somava o render ao teto (11 fps, nao 20).
+// Diferenca em unsigned: a virada do relogio se resolve sozinha.
+static inline unsigned idlecap_restante(unsigned inicio, unsigned agora) {
+  return idlecap_espera(agora - inicio);
+}
+
 #endif

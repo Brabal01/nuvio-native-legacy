@@ -97,6 +97,7 @@
 #include "ajustes.h"
 #include "perfiltv.h"
 #include "idlecap.h" // fork V1.1: teto de quadros em ocioso (regra pura)
+#include "latmed.h"  // fork V1.2: percentis da latencia tecla->swap
 #include "corviva.h"
 #include "catalogo.h"
 #include "iconeapp.h"
@@ -1816,8 +1817,14 @@ int main(int argc, char **argv) {
   // FORK V1.1 (idlecap.h + latencia de tecla): marcas do ocioso e o medidor
   // tecla->swap. Custo com o medidor parado: comparacoes por evento/quadro.
   IdleCapEstado idleCap;
-  Uint32 latIni = 0, latMaior = 0, latSoma = 0;
-  int latN = 0;
+  // FORK V1.2: evento que acordou o pacing fica guardado e e processado
+  // primeiro no quadro seguinte (sem PushEvent: ordem preservada); o
+  // quadro que esperou em ocioso nao conta como jank nem entra na escada.
+  SDL_Event evGuardado;
+  int evGuardadoTem = 0, quadroIdle = 0, semIdleCap = 0;
+  Uint32 latTs = 0, latFilaMaior = 0, latFilaSoma = 0;
+  int latTeclas = 0, latQuadros = 0;
+  LatMed latMed = {0};
 
   // TELEMETRIA POR FASE. O quadro pior custava 22ms num alvo de 20ms e nao
   // havia como saber ONDE. Os relogios sao de CPU (SDL_GetPerformanceCounter)
@@ -1859,12 +1866,21 @@ int main(int argc, char **argv) {
 #endif
   idlecap_evento(&idleCap, SDL_GetTicks()); // o arranque nao e ocioso
   idlecap_upload(&idleCap, SDL_GetTicks());
+  { char *s = dados_ler("sem-idlecap"); // fork: arquivo na pasta de dados desliga o teto
+    if (s) { semIdleCap = 1; free(s);
+      printf("[fork] sem-idlecap presente: teto de quadros em ocioso desligado\n");
+      fflush(stdout); } }
+#ifndef NV_TPK
+  (void)semIdleCap;
+#endif
   while (!app_quer_sair()
 #ifdef NV_SINAL_TERMINAR
          && !sinalTerminou
 #endif
          ) {
     SDL_Event e;
+    int temEv = evGuardadoTem; // fork V1.2: acordou o pacing, processa primeiro
+    if (temEv) { e = evGuardado; evGuardadoTem = 0; }
     Uint32 frameStarted = SDL_GetTicks();
     Uint64 tEv = NV_T0();
     // VIRADA DE QUADRO DO CATALOGO, antes de qualquer tela tocar em cat_item():
@@ -1884,31 +1900,27 @@ int main(int argc, char **argv) {
       if (fase != faseAnt) { faseAnt = fase; EM_ASM({ window.__nvFase = UTF8ToString($0); }, fase); }
     }
 #endif
-    // FORK V1.1 (idlecap.h): quieto ha 3 s, sem player/video/trailer/fpscena
-    // e sem arte pendente, o .tpk de GPU fraca espera o evento com o
-    // orcamento do quadro ocioso (50 ms) em vez de redesenhar a 60 fps. O
-    // WaitEventTimeout acorda no ato com qualquer evento (a fila e devolvida
-    // intacta ao PollEvent abaixo): latencia de tecla nao muda. Fora dessa
-    // classe o laco e o de sempre.
-#ifdef NV_TPK
-    if (ptv_gpu_fraca_atual() &&
-        idlecap_pode(&idleCap, frameStarted,
-                     player_aberto() || trailer_aberto() || video_ativo() ||
-                     fpscena_ativo())) {
-      int pe = 0;
-      tex_estatisticas(NULL, &pe, NULL, NULL, NULL);
-      unsigned espera = pe ? 0u : idlecap_espera(SDL_GetTicks() - frameStarted);
-      if (espera) {
-        SDL_Event we;
-        if (SDL_WaitEventTimeout(&we, (int)espera)) SDL_PushEvent(&we);
-      }
-    }
-#endif
+    // FORK V1.2: o pacing por deadline mora no FIM do quadro (depois do
+    // swap, descontando o render); aqui o evento guardado entra primeiro,
+    // na ordem em que chegou, sem reenfileirar. O corpo abaixo e o upstream
+    // de sempre (os `continue` voltam ao PollEvent normalmente).
     // Enquanto o detalhe existe ele fica com o teclado inteiro: a home
     // continua desenhada por baixo, mas nao deve reagir ao D-pad.
-    while (SDL_PollEvent(&e)) {
+    while (temEv || SDL_PollEvent(&e)) {
+      temEv = 0;
       idlecap_evento(&idleCap, SDL_GetTicks());
-      if (e.type == SDL_KEYDOWN && !latIni) latIni = SDL_GetTicks();
+      if (e.type == SDL_KEYDOWN) {
+        latTeclas++;
+        if (!latTs) {
+          Uint32 dq = SDL_GetTicks();
+          // Carimbo do evento (mesmo dominio do SDL_GetTicks). Evento
+          // sintetico (fpscena/injetado) vem com 0: ai a fila conta 0.
+          latTs = e.key.timestamp ? e.key.timestamp : dq;
+          unsigned fila = dq - latTs;
+          latFilaSoma += fila;
+          if (fila > latFilaMaior) latFilaMaior = fila;
+        }
+      }
 #if defined(NV_ANDROID) && defined(NV_TOUCH_UI)
       if (android_toque_cancelado(&e)) {
         ponteiro_cancelar_toque();
@@ -2142,7 +2154,7 @@ int main(int argc, char **argv) {
                          pUplN=fUplN; pUplB=fUplB;
                          pGfxMs=fGfxMs; pTexMs=fTexMs; pNRect=fNRect; pNProg=fNProg;
                          pNBind=fNBind; pNBusca=fNBusca; pOutMs=fOutMs; pNOut=fNOut; pFill=fFill; pNCheio=fNCheio; pTela=fTela; pTrans=fTrans; }
-      if (dtms > swapint_limite_jank(&swapInt)) janks++;
+      if (!quadroIdle && dtms > swapint_limite_jank(&swapInt)) janks++; // fork V1.2: quadro ocioso nao e jank
     }
     // Automatic glass belongs to the shared FPS ladder (gpunivel.h).
     // RASTRO POR QUADRO, so com /tmp/nuvio-quadros presente (conferido no
@@ -2182,7 +2194,7 @@ int main(int argc, char **argv) {
       if (cena != gpuCenaAnterior || pendentes > 0 || fUplN > 0 || fUplB > 0)
         gpuTransienteAte = agora + 3000u;
       gpuCenaAnterior = cena;
-      int elegivel = cheia && (Sint32)(agora - gpuTransienteAte) >= 0;
+      int elegivel = cheia && !quadroIdle && (Sint32)(agora - gpuTransienteAte) >= 0; // fork V1.2: ocioso fora da escada
       if (!quadros) { gpuRelatoCena = cena; gpuRelatoCheia = elegivel; }
       else if (cena != gpuRelatoCena || !elegivel) gpuRelatoMisto = 1;
       gpun_medir(dtms, fClr + fSwap, fEv + fBomb + fUpd + fDes + fAux, cena, elegivel); }
@@ -2345,10 +2357,30 @@ int main(int argc, char **argv) {
     (void)frameStarted;
 #endif
     swapint_marca(&swapInt, (double)SDL_GetPerformanceCounter() * 1000.0 / perFreq);
-    // FORK V1.1: fecha a latencia tecla->swap deste quadro (medidor do [lat]).
-    if (latIni) { Uint32 dlat = SDL_GetTicks() - latIni;
-      if (dlat > latMaior) latMaior = dlat;
-      latSoma += dlat; latN++; latIni = 0; }
+    // FORK V1.2: fecha a latencia do quadro (carimbo da tecla -> swap) e faz
+    // o pacing por deadline: o restante ate 50 ms desde frameStarted, ja
+    // descontado o render. Acordar guarda o evento para o topo do proximo
+    // quadro (processado primeiro); quadro lento nao espera nada.
+    if (latTs) {
+      latmed_add(&latMed, SDL_GetTicks() - latTs);
+      latQuadros++;
+      latTs = 0;
+    }
+#ifdef NV_TPK
+    quadroIdle = 0;
+    if (!semIdleCap && ptv_gpu_fraca_atual() &&
+        idlecap_pode(&idleCap, SDL_GetTicks(),
+                     player_aberto() || trailer_aberto() || video_ativo() ||
+                     fpscena_ativo())) {
+      int pe = 0;
+      tex_estatisticas(NULL, &pe, NULL, NULL, NULL);
+      unsigned resta = pe ? 0u : idlecap_restante(frameStarted, SDL_GetTicks());
+      if (resta) {
+        quadroIdle = 1;
+        if (SDL_WaitEventTimeout(&evGuardado, (int)resta)) evGuardadoTem = 1;
+      }
+    }
+#endif
 #ifdef NV_ANDROID
     android_quadro();   // todo quadro apresentado, de qualquer tela (vigia #266)
 #endif
@@ -2457,13 +2489,19 @@ int main(int argc, char **argv) {
              rssMB(),
              memoria,
              dados_persistente() ? "" : "  <<< SEM PERSISTENCIA");
-      // FORK V1.1: latencia de tecla ate o swap, na mesma janela de 3 s do
-      // FPS= (linha propria: o formato do FPS= nao muda para os parsers).
-      if (latN) {
-        printf("[lat] teclas=%d max=%ums medio=%.1fms (tecla->swap, este aparelho)\n",
-               latN, latMaior, (double)latSoma / latN);
+      // FORK V1.2: latencia de tecla, na mesma janela de 3 s do FPS= (linha
+      // propria: o formato do FPS= nao muda). fila = carimbo->retirada da
+      // fila; total = carimbo->swap (nao e a latencia fisica ate o painel).
+      if (latTeclas) {
+        printf("[lat] teclas=%d quadros=%d fila-med=%.1fms fila-max=%ums"
+               " total-p50=%ums p95=%ums p99=%ums max=%ums n=%d (tecla->swap, este aparelho)\n",
+               latTeclas, latQuadros,
+               latQuadros ? (double)latFilaSoma / latQuadros : 0.0, latFilaMaior,
+               latmed_percentil(&latMed, 50), latmed_percentil(&latMed, 95),
+               latmed_percentil(&latMed, 99), latmed_maximo(&latMed), latMed.n);
         fflush(stdout);
-        latN = 0; latMaior = 0; latSoma = 0;
+        latTeclas = 0; latQuadros = 0; latFilaSoma = 0; latFilaMaior = 0;
+        latmed_zerar(&latMed);
       }
       // O medidor de desempenho na tela (desempenho.h) le os mesmos numeros.
       desempenho_amostra((float)(quadros * 1000.0 / (double)(agora - ultRelato)), (float)pior, janks,
