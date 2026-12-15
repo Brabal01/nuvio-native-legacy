@@ -123,6 +123,33 @@ paralelní HOME řádky; plný redesign na existující C rendereru je samostatn
 fáze V2.1 na desktop preview datech), nastavení UI pro fork přepínače
 (data-soubory jako upstream fps-cena pattern), screenshoty Modern.
 
+## V2.1 (větev feature/v2-1-actual-ui-transformation)
+
+Opravy kritických chyb V2.0 (`b8edbff8c`) + preview/CI (`76c22566f`):
+
+1. **Kompilace**: `tema2Moderno/tema2Atual` se používaly před deklarací
+   (main.c ~1640 vs ~1847) — V2.0 se vůbec nekompilovala celá; žádný CI běh
+   do té doby nedokončil, takže to nikdo nechytl. Odstraněno přesunem
+   aplikace tématu do `ajustes_iniciar()` → `tema2_iniciar()`.
+2. **Destrukce preference**: V2.0 `gravar()` přepisoval `AJ_HOME_LAYOUT`.
+   Nově runtime override bez zápisu; Classic ho uvolní a vrátí uloženou
+   volbu uživatele. Soubor `fork-tema.txt` má přednost jen jako opt-in;
+   bez něj se preference nikdy nepřepisuje.
+3. **Parser**: exaktní `moderno`/`classico` (testy na prefixy/sufixy/bílý znak).
+4. **Pozadí**: theme fundo se vkládá do cíle interpolace v corviva
+   (`fundo_base`), ne blendem přes aktuální stav po `corviva_quadro`.
+5. **Preview**: harness předtím abortoval (exit 134) bez logu v artefaktu;
+   nový skript zachytává log, používá software GL a workflow generuje
+   Classic i Modern varianty (téma se teď aplikuje i v shotech).
+6. **CI separace**: TPK40 ARM build jen master/manual; feature větve
+   používají ui-preview (pure testy + Linux kompilace + screenshoty).
+
+**Blokátor (Phase 9)**: řádek v Nastavení pro Theme vyžaduje zásah do
+enum/`valor[]` persistence včetně migrační logiky v `ajustes.c` (~10 míst
+pro jeden existující přepínač typu medidor) a do lokalizačních tabulek;
+špatný index by poškodil uložené volby uživatelů. Do vyřešení zůstává
+aktivace přes `fork-tema.txt` (vzor upstream `fps-cena`/`sem-idlecap`).
+
 ## Limity V1
 
 - Žádné změny v přehrávači, síti, cache ani hlavní smyčce (bez TV důkazů je
