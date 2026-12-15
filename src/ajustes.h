@@ -364,6 +364,7 @@ int   ajustes_fork_tema(void); // fork V2.2: 0 Classic, 1 Modern (tema2_modo res
 int   ajustes_fork_poster(void); // fork V2.3: 0 Pequeno, 1 Padrao, 2 Grande
 int   ajustes_fork_idlecap_ativo(void); // fork V2.3: 1 = teto de quadros ligado
 int   ajustes_fork_legado_desligado(void); // fork V2.3: 1 = partida legada desligada
+int   ajustes_fork_cs_ligado(void); // fork V2.4: 1 = Czech First (override em linguas.c)
 int   ajustes_hero_fonte(void);         // origem local da arte do hero (ARTEHERO_*)
 // 1 = destaque/detalhe com foto diferente da do card (regra em artehero.h).
 int   ajustes_hero_arte_diferente(void);
