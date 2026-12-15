@@ -129,9 +129,21 @@ static void at_sha256_hex(const unsigned char *buf, size_t n, char *hex65) {
 }
 #endif
 
+// FORK BRABAL01 (feature/v1-1-deep-performance): a build do fork NAO pode
+// se auto-atualizar pela release do upstream, senao a libnuvio.so nova
+// (sem as otimizacoes do fork) substitui a customizada em silencio. Com
+// -DNV_FORK (o CI do fork passa via NUVIO_EXTRA_CFLAGS; build local do fork
+// idem) a consulta vai para as releases DESTE repositorio. Sem o define o
+// comportamento e o upstream de sempre. Sem release no fork, a API devolve
+// 404 e o cartao simplesmente nao aparece.
+#ifdef NV_FORK
+#define AT_URL   "https://api.github.com/repos/Brabal01/nuvio-native-legacy/releases/latest"
+#define AT_PAGINA "https://github.com/Brabal01/nuvio-native-legacy/releases"
+#else
 #define AT_URL   "https://api.github.com/repos/iqui27/nuvio-native-legacy/releases/latest"
-#define AT_ARQ   "atualizacao-vista.txt"
 #define AT_PAGINA "https://github.com/iqui27/nuvio-native-legacy/releases"
+#endif
+#define AT_ARQ   "atualizacao-vista.txt"
 #define AT_APPID  NV_APP_ID
 #define AT_LUNA_PUB "/usr/bin/luna-send-pub"
 #define AT_LOG_INST "/tmp/nuvio-instalar.log"

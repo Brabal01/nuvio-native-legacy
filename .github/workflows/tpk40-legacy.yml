@@ -76,6 +76,9 @@ jobs:
     env:
       NV_TPK_PACOTES: NuvioTpk40
       NV_TPK_SEM_DTS: "1"
+      # Auto-atualizacao aponta para as releases DESTE fork (atualizacao.c,
+      # NV_FORK): a lib do build nunca e substituida pela do upstream.
+      NUVIO_EXTRA_CFLAGS: "-DNV_FORK"
       NUVIO_P2P_MOTOR: none
       DOTNET_ROOT: ${{ github.workspace }}/.dotnet
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
