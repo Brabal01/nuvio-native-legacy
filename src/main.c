@@ -1576,6 +1576,10 @@ int main(int argc, char **argv) {
   // O relogio dos marcos comeca AQUI e nao no topo do main: o que vem antes e
   // parse de argumento e SDL_Init, que nao dependem de nada nosso.
   printf("[arranque] marco_iniciar\n"); fflush(stdout);
+#ifdef NV_FORK
+  printf("[fork] build Brabal01 (otimizacoes V1/V1.1/V1.2; update: releases deste repo)\n");
+  fflush(stdout);
+#endif
   marco_iniciar();
   printf("[arranque] rede_preparar\n"); fflush(stdout);
   NV_ETAPA("rede_preparar");

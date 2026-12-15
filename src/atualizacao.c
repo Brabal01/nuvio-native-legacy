@@ -619,7 +619,13 @@ static int fioConsulta(void *arg) {
       snprintf(apkVer, sizeof apkVer, "%s", v);
 #endif
     }
-    printf("[atualizacao] instalada %s, no GitHub %s%s (consulta %d)\n", NV_VERSAO, v,
+    printf("[atualizacao] instalada %s%s, no GitHub %s%s (consulta %d)\n", NV_VERSAO,
+#ifdef NV_FORK
+         "+fork",
+#else
+         "",
+#endif
+         v,
            tagNova[0] ? " -- NOVA" : "", consultas + 1);
     fflush(stdout);
   }

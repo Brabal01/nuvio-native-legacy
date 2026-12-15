@@ -45,6 +45,11 @@ jobs:
       - name: Partida legada Samsung (predicado, sem GL)
         run: bash tests/ptv_legado.sh
 
+      - name: Idle cap + latencia (regras puras, sem SDL)
+        run: |
+          bash tests/idlecap.sh
+          bash tests/latmed.sh
+
       - name: Perf-TV formatter/aggregator
         run: bash tests/perf_tv.sh
 
@@ -115,6 +120,21 @@ jobs:
           export PATH="$DOTNET_ROOT:$PATH"
           set -o pipefail
           bash tools/tpk.sh 2>&1 | tee build-tpk40.log
+
+      # NV_FORK tem de chegar ao compilador DENTRO do Docker (NUVIO_EXTRA_CFLAGS
+      # -> FLAGS do tools/tpk.sh): as duas .so tem de trazer a URL de update
+      # DESTE fork e nunca a do upstream. Falha o build se nao trouxerem.
+      - name: Verify fork update URL inside the binaries
+        run: |
+          set -eu
+          for so in build/tpk/libnuvio-tpk40.so build/tpk/libnuvio.so; do
+            strings "$so" | grep -q "Brabal01/nuvio-native-legacy/releases/latest" \
+              || { echo "NV_FORK nao chegou ao compilador ($so sem a URL do fork)"; exit 1; }
+            if strings "$so" | grep -q "iqui27/nuvio-native-legacy/releases/latest"; then
+              echo "URL do upstream presente em $so (update trocaria o fork)"; exit 1
+            fi
+            echo "ok: $so aponta para as releases do fork"
+          done
 
       - name: Save static dependencies cache
         if: always()
