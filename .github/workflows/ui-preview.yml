@@ -1,0 +1,58 @@
+name: UI Preview (fork)
+
+# Fork V2: renderiza telas REAIS do app no Linux (SDL+GL sob Xvfb, via
+# tools/preview-shot.sh sobre os harnesses tests/*_shot.c do upstream) e
+# publica os PNGs como artefato. Nao valida a TV: e revisao visual no host.
+#
+# Hoje: ajustes_shot (12 cenas de Ajustes, incl. categorias). Limitacao
+# conhecida: o tema Modern do fork e aplicado no main.c, que os harnesses
+# nao executam — comparacao Classic/Modern em screenshot fica para quando
+# o tema for aplicado no caminho comum de desenho (ver docs/fork).
+
+on:
+  push:
+    branches: ["feature/v2**"]
+    paths:
+      - "src/**"
+      - "tests/*_shot*"
+      - "tools/preview-shot.sh"
+      - ".github/workflows/ui-preview.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ui-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: SDL2 + Mesa + Xvfb
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libsdl2-dev libsdl2-image-dev libsdl2-ttf-dev \
+            libgl1-mesa-dev xvfb pkg-config
+
+      - name: Testes puros do fork (sem janela)
+        run: |
+          bash tests/theme2.sh
+          bash tests/idlecap.sh
+          bash tests/latmed.sh
+          bash tests/ptv_legado.sh
+
+      - name: Screenshot Ajustes (app real, fixtures locais)
+        run: |
+          PREVIEW_EXTRA_CFLAGS=-DAJUSTES_TESTE bash tools/preview-shot.sh ajustes_shot preview/ajustes
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-ajustes-${{ github.sha }}
+          path: preview/ajustes/*.png
+          if-no-files-found: error
