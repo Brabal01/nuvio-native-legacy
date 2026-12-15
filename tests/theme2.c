@@ -49,6 +49,13 @@ int main(void) {
   tema2_obter(-3, &t);
   assert(t.fundo[0] == 0.051f);
 
+  // Fator de poster (V2.4): faixa valida e fallback ao Padrao.
+  assert(tema2_poster_fator(0) == 0.85f);
+  assert(tema2_poster_fator(1) == 1.0f);
+  assert(tema2_poster_fator(2) == 1.18f);
+  assert(tema2_poster_fator(-1) == 1.0f);
+  assert(tema2_poster_fator(99) == 1.0f);
+
   printf("theme2: OK\n");
   return 0;
 }

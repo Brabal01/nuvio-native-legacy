@@ -60,6 +60,14 @@ static inline int tema2_ler_arquivo(const char *txt) {
   return *alvo == 0 ? modo : -1;
 }
 
+// FORK V2.4: fator de tamanho de poster (0 Pequeno, 1 Padrao, 2 Grande)
+// aplicado sobre o gfx_poster_k() padrao somente na home. Fora da faixa
+// cai no Padrao (1.0) — nunca inventa uma escala nova.
+static inline float tema2_poster_fator(int modo) {
+  static const float f[3] = { 0.85f, 1.0f, 1.18f };
+  return (modo >= 0 && modo < 3) ? f[modo] : 1.0f;
+}
+
 // Estado do tema (theme2.c): lido UMA vez na inicializacao compartilhada
 // (ajustes_iniciar, usado pelo app real, pelo preview desktop e pelos
 // harnesses de screenshot). Antes de iniciar: TEMA2_CLASSICO.

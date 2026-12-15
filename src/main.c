@@ -1578,7 +1578,7 @@ int main(int argc, char **argv) {
   // parse de argumento e SDL_Init, que nao dependem de nada nosso.
   printf("[arranque] marco_iniciar\n"); fflush(stdout);
 #ifdef NV_FORK
-  printf("[fork] build Brabal01 (otimizacoes V1/V1.1/V1.2; update: releases deste repo)\n");
+  printf("[fork] build Brabal01 fork-v2.4 (otimizacoes V1..V2.4; update: releases deste repo)\n");
   fflush(stdout);
 #endif
   marco_iniciar();

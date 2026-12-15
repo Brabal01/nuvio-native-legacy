@@ -362,9 +362,7 @@ static void fork_acento(float *r, float *g, float *b) {
 // gfx_poster_k padrao; Classic/Standard = 1.0, sem mudanca).
 static float fork_poster_k(void) {
   float base = gfx_poster_k(); // o fator padrao (escala de UI), sem recursao
-  static const float f[3] = { 0.85f, 1.0f, 1.18f };
-  int v = ajustes_fork_poster();
-  return base * f[v >= 0 && v < 3 ? v : 1];
+  return base * tema2_poster_fator(ajustes_fork_poster());
 }
 
 static Foco foco;

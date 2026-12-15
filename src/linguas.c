@@ -1,4 +1,5 @@
 #include "linguas.h"
+#include "ajustes.h" // fork V2.4: ajustes_fork_cs_ligado (override Czech First)
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -297,7 +298,13 @@ static const char *emVigor(const char *local, const char *conta) {
   if (local[0] == '~') return origAtual;
   return local;
 }
-const char *ling_legenda(void)  { return emVigor(localLeg, contaLeg); }
+// FORK V2.4 Czech First: override EFETIVO, sem reescrever a preferencia
+// guardada (nem a da conta). Ligado, a primaria de legenda/audio e "cs";
+// desligar restaura na hora o valor de sempre. Secundarias nao mudam.
+const char *ling_legenda(void) {
+  if (ajustes_fork_cs_ligado()) return "cs";
+  return emVigor(localLeg, contaLeg);
+}
 // A SECUNDARIA (F04): Ajustes desta TV agora tem a linha dela. Escolhida
 // aqui, vale a regra da principal (emVigor). Em "Da conta" fica o
 // comportamento de antes: a da conta, a nao ser que a PRINCIPAL tenha sido
@@ -306,7 +313,10 @@ const char *ling_legenda2(void) {
   if (localLeg2[0]) return emVigor(localLeg2, contaLeg2);
   return localLeg[0] ? "" : contaLeg2;
 }
-const char *ling_audio(void)    { return emVigor(localAud, contaAud); }
+const char *ling_audio(void) {
+  if (ajustes_fork_cs_ligado()) return "cs";
+  return emVigor(localAud, contaAud);
+}
 // O SEGUNDO IDIOMA DE AUDIO (secondary_preferred_audio_language do app
 // oficial): a mesma regra da segunda legenda acima.
 const char *ling_audio2(void) {

@@ -797,10 +797,10 @@ static const char *V_FOCO_TRAILER[] = { "Desligado", "Tela cheia", "No card" };
 static const char *V_MEDIDOR[]   = { "Desligado", "Mínimo", "Menor", "Grande" };
 // FORK V2.2: tema da interface (theme2.h). 0 = Classico (o de sempre do
 // upstream), 1 = Moderno (fundo do tema + layout Dinamica em override).
-static const char *V_FORK_TEMA[] = { "Classico", "Moderno" };
+static const char *V_FORK_TEMA[] = { "Clássico", "Moderno" };
 // FORK V2.3: poster (Pequeno/Padrao/Grande) e liga/desliga das otimizacoes.
-static const char *V_FORK_POSTER[] = { "Pequeno", "Padrao", "Grande" };
-static const char *V_FORK_AUTO[] = { "Automatico", "Desligado" };
+static const char *V_FORK_POSTER[] = { "Pequeno", "Padrão", "Grande" };
+static const char *V_FORK_AUTO[] = { "Automática", "Desligado" };
 static const char *V_LIVETV_RES[] = { "Automática", "4K", "1080p", "720p", "SD" };
 static const char *V_LIVETV_FMT[] = { "Automático", "HLS (.m3u8)", "TS (.ts)" };
 static const char *V_LIVETV_ESPERA[] = { "Automática", "25 s", "45 s" };
@@ -2924,39 +2924,11 @@ int ajustes_fork_poster(void)         { int v = valor[AJ_FORK_POSTER]; return v 
 int ajustes_fork_idlecap_ativo(void)  { return valor[AJ_FORK_IDLECAP] == 0; }
 int ajustes_fork_legado_desligado(void) { return valor[AJ_FORK_LEGADO] == 1; }
 
-// FORK V2.3 Czech First: preset opt-in. Ligar guarda os idiomas atuais em
-// fork-cs-antes.txt (uma vez) e aponta legenda/audio para "cs" pelo indice
-// real da lista (ling_opcao_codigo); desligar restaura os guardados.
-static void fork_cs_aplicar(void) {
-  static int feito;
-  char *antes;
-  int cs = -1, i;
-  if (feito) return;
-  feito = 1;
-  antes = dados_ler("fork-cs-antes.txt");
-  if (valor[AJ_FORK_CS] == 1) {
-    for (i = 2; i < ling_opcao_n(); i++)
-      if (!strcmp(ling_opcao_codigo(i), "cs")) { cs = i; break; }
-    if (cs >= 0) {
-      if (!antes) {
-        char buf[80];
-        snprintf(buf, sizeof buf, "leg=%d aud=%d", valor[AJ_LEG_LINGUA], valor[AJ_AUD_LINGUA]);
-        dados_gravar("fork-cs-antes.txt", buf);
-      }
-      valor[AJ_LEG_LINGUA] = cs;
-      valor[AJ_AUD_LINGUA] = cs;
-      gravar();
-    }
-  } else if (antes) {
-    int l = -1, a = -1;
-    sscanf(antes, "leg=%d aud=%d", &l, &a);
-    if (l >= 0) valor[AJ_LEG_LINGUA] = l;
-    if (a >= 0) valor[AJ_AUD_LINGUA] = a;
-    if (l >= 0 || a >= 0) gravar();
-    dados_apagar("fork-cs-antes.txt");
-  }
-  free(antes);
-}
+// FORK V2.4 Czech First: so o getter. Quem aplica e linguas.c
+// (ling_legenda/ling_audio devolvem "cs" com isto ligado), sem reescrever
+// AJ_LEG_LINGUA/AJ_AUD_LINGUA — nada para restaurar, nenhum backup para
+// corromper, efeito imediato ao ligar/desligar nas Ajustes.
+int ajustes_fork_cs_ligado(void) { return valor[AJ_FORK_CS] == 1; }
 int ajustes_fonte_manual(void)        { return lig(AJ_FONTE_MANUAL); }
 int ajustes_fonte_primeira(void)      { return ajustes_fonte_prioridade() == 3 || valor[AJ_FONTE_AUTO] == 1; }
 int ajustes_fonte_prioridade(void) { int v = valor[AJ_FONTE_PRIORIDADE]; return v < 0 || v > 3 ? 0 : v; }
@@ -5051,7 +5023,6 @@ void ajustes_dir(const char *dir) {
   }
   fclose(f);
   efeitos720Migrar(1);
-  fork_cs_aplicar(); // fork V2.3: Czech First depois do carregar completo
   if (escalaVersao < 1) gravar();
   // "DINAMICA ESTILIZADA" SAIU (03/10/2026): a base tingida virou o Fundo
   // Frost, que vale para qualquer acento. Quem a tinha abre em Da arte + Frost
@@ -8174,7 +8145,7 @@ static const char *ajudaOpcaoBase(int op) {
     case AJ_FORK_POSTER: return "Tamanho dos posters da home nesta TV. Grande pede arte maior (mais memoria), Pequeno cabe mais fileiras na tela.";
     case AJ_FORK_IDLECAP: return "Quadros em ocioso (fork): com a tela parada o app redesenha menos vezes para poupar a GPU desta TV. Desligado volta ao ritmo normal. O arquivo sem-idlecap na pasta de dados tambem desliga, e tem prioridade.";
     case AJ_FORK_LEGADO: return "Partida legada Samsung (fork): em TVs Samsung antigas de GPU fraca os efeitos comecam leves. Desligado volta ao inicio pelos efeitos completos. Vale a partir da proxima abertura.";
-    case AJ_FORK_CS: return "Czech First (fork): prefere audio e legenda em tcheco, guardando o que estava escolhido antes para restaurar ao desligar. So vale nesta TV e nao muda a ordem das fontes.";
+    case AJ_FORK_CS: return "Czech First (fork): prefere audio e legenda em tcheco nesta TV. A sua escolha de idioma continua guardada: desligar volta a ela na hora. So vale nesta TV e nao muda a ordem das fontes.";
     case AJ_AVISO_LEGAL: return "Aviso legal";
     case AJ_GUIA: return "O que o Nuvio faz, em 12 capítulos. Cada recurso diz onde fica e tem um atalho para ele.";
     case AJ_DICASCONTROLE: return "Dicas do controle";
