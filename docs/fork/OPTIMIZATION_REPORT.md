@@ -150,6 +150,29 @@ pro jeden existující přepínač typu medidor) a do lokalizačních tabulek;
 špatný index by poškodil uložené volby uživatelů. Do vyřešení zůstává
 aktivace přes `fork-tema.txt` (vzor upstream `fps-cena`/`sem-idlecap`).
 
+## V2.2 (větev feature/v2-2-functional-preview-and-ui)
+
+1. **Příčina preview selhání nalezena a opravena**: shot harnessy žádají
+   desktop GL 2.1 kontext, ale `gl_compat.h` mimo macOS kompiloval shader
+   prefix jako GLES (`precision mediump float;`) — desktop GLSL to odmítl a
+   `gfx_iniciar()` abortoval (exit 134). Nová větev `NV_DESKTOP_GL`
+   (stejný osvědčený desktop postup jako macOS: GL/gl.h, EXT FBO,
+   GLSL 1.20), definovaná jen preview-shot skriptem fork­u. Produkční
+   linux build (GLES2+EGL) beze změny.
+2. **Diagnostika**: `gfx_iniciar()` loguje GL_VERSION/RENDERER/GLSL,
+   shader/link chyby mají `fflush` (abort už je neztratí v bufferu).
+3. **Povinný build gate**: ui-preview workflow nově spouští
+   `bash tools/linux.sh --build` (kompletní aplikace vč. main.c) jako
+   samostatný krok vedle pure testů a shotů.
+4. **Theme v Nastavení**: nová lokální volba „Tema da interface (fork)“
+   (Classic/Modern) v Aparência, append-only `AJ_FORK_TEMA`
+   (`forkTemaLocal`), mimo účet i `soNaTv`. Přepnutí aplikuje okamžitě
+   (fundo v corviva, layout Dinamica runtime override bez zápisu do
+   `AJ_HOME_LAYOUT`). Precedence: `fork-tema.txt` (recovery) > Nastavení
+   > Classic.
+5. **Token superficie zapojen**: placeholder karty (`NV_COR_ESQUELETO_*`)
+   jsou teď živá proměnná z tématu (Classic identických 0.173).
+
 ## Limity V1
 
 - Žádné změny v přehrávači, síti, cache ani hlavní smyčce (bez TV důkazů je

@@ -12,13 +12,14 @@ spotřebovávají na existujících místech.
 | `texto/texto2` | 1.0 / 0.75 | 0.95–0.98 / 0.62–0.70 | tokeny pro typografii (V2.1; velikosti žijí v layout.h) |
 | `focoRaio` | 16 | 24 | token pro rádius fokusu (V2.1) |
 
-Aktivace: soubor `fork-tema.txt` v datové složce aplikace s obsahem
-`moderno` (případně `classico` pro návrat). Inicializuje se v
-`ajustes_iniciar()` přes `tema2_iniciar()` — stejná cesta pro appku,
-desktop preview i shot harnessy. Modern nastaví **runtime override**
-layoutu Dinamica (Apple-TV styl upstreamu) bez zápisu do uživatelské
-preference `AJ_HOME_LAYOUT`; Classic override uvolní a vrátí uloženou
-volbu. Bez souboru se nic nemění.
+Aktivace: Nastavení > Aparência > „Tema da interface (fork)“ (Classico/
+Moderno, `forkTemaLocal`, jen tato TV), aplikováno okamžitě. Recovery:
+soubor `fork-tema.txt` s `moderno`/`classico` v datové složce má při
+startu přednost (inicializace v `ajustes_dir()`/`ajustes_iniciar()` přes
+`tema2_iniciar()` — stejná cesta pro appku, desktop preview i shot
+harnessy); smazání souboru ho vrací Nastavení. Modern nastaví **runtime
+override** layoutu Dinamica bez zápisu do `AJ_HOME_LAYOUT`; Classic
+vrátí uloženou volbu. Bez obojího Classic.
 
 Co tokeny **nedělají**: žádné nové blurry, žádné fullscreen vrstvy navíc,
 žádný vliv na rozlišení videa. Moderní vzhled stojí na upstream
