@@ -36,7 +36,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq libsdl2-dev libsdl2-image-dev libsdl2-ttf-dev \
-            libgl1-mesa-dev xvfb pkg-config
+            libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev xvfb pkg-config zlib1g-dev
 
       - name: Testes puros do fork (sem janela)
         run: |
@@ -44,6 +44,11 @@ jobs:
           bash tests/idlecap.sh
           bash tests/latmed.sh
           bash tests/ptv_legado.sh
+
+      # Gate V2.2: o app COMPLETO (com main.c) tem de compilar e linkar.
+      # O preview-shot exclui main.c de proposito; este passo cobre o resto.
+      - name: Build completo Linux (tools/linux.sh --build)
+        run: bash tools/linux.sh --build
 
       # Classic e Modern: o harness nao chama dados_iniciar, logo o
       # fork-tema.txt e lido do diretorio de trabalho (raiz do repo).

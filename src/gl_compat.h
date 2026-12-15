@@ -10,7 +10,35 @@
 
 // NV_GLES_NO_MAC: o teste tests/fundo_assado.sh compila o nucleo no Mac
 // contra o GLES2 do ANGLE (o dialeto e as regras de FBO da TV), nao o GL 2.1.
-#if defined(__APPLE__) && !defined(NV_GLES_NO_MAC)
+// FORK V2.2 (NV_DESKTOP_GL): os harnesses *_shot.c pedem contexto desktop
+// GL 2.1 (atributos fixos no teste), mas este header incluia GLES2 e o
+// prefixo ES ("precision mediump float;") — o GLSL de desktop rejeita o
+// qualificador e gfx_iniciar abortava no CI Linux (llvmpipe). Com o define
+// (so o preview-shot.sh do fork passa), vale o MESMO caminho desktop do
+// macOS abaixo: GL/gl.h + extensoes EXT de FBO + GLSL 1.20 sem precisao.
+// Builds de producao (TV, Linux GLES de tools/linux.sh) nao definem isto.
+#if defined(NV_DESKTOP_GL) && !defined(__APPLE__)
+  #include <GL/gl.h>
+  #include <GL/glext.h>
+  #define glGenFramebuffers        glGenFramebuffersEXT
+  #define glBindFramebuffer        glBindFramebufferEXT
+  #define glFramebufferTexture2D   glFramebufferTexture2DEXT
+  #define glCheckFramebufferStatus glCheckFramebufferStatusEXT
+  #define glDeleteFramebuffers     glDeleteFramebuffersEXT
+  #define glGenerateMipmap         glGenerateMipmapEXT
+  #ifndef GL_FRAMEBUFFER
+    #define GL_FRAMEBUFFER           GL_FRAMEBUFFER_EXT
+  #endif
+  #ifndef GL_COLOR_ATTACHMENT0
+    #define GL_COLOR_ATTACHMENT0     GL_COLOR_ATTACHMENT0_EXT
+  #endif
+  #ifndef GL_FRAMEBUFFER_COMPLETE
+    #define GL_FRAMEBUFFER_COMPLETE  GL_FRAMEBUFFER_COMPLETE_EXT
+  #endif
+  #define NV_GLSL_PREFIXO \
+    "#version 120\n" \
+    "#define lowp\n#define mediump\n#define highp\n"
+#elif defined(__APPLE__) && !defined(NV_GLES_NO_MAC)
   #define GL_SILENCE_DEPRECATION 1
   #include <OpenGL/gl.h>
   #include <OpenGL/glext.h>

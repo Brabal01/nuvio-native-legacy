@@ -26,8 +26,10 @@ for source in src/*.c src/dts/*.c; do
   [ "$source" = "src/main.c" ] && continue
   sources+=("$source")
 done
+# NV_DESKTOP_GL: os harnesses pedem contexto desktop GL 2.1; sem isto os
+# shaders compilam como GLES e gfx_iniciar falha (V2.2, ver gl_compat.h).
 cc "${sources[@]}" "tests/${nome}.c" -Isrc -o "$tmp/shot" -O1 -g \
-  ${PREVIEW_EXTRA_CFLAGS:-} \
+  -DNV_DESKTOP_GL ${PREVIEW_EXTRA_CFLAGS:-} \
   $(pkg-config --cflags --libs sdl2 SDL2_image SDL2_ttf) \
   -lGL -lz -lm -ldl -pthread \
   -Wno-deprecated-declarations -Wno-macro-redefined

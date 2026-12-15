@@ -1753,7 +1753,7 @@ static GLuint compila(GLenum tipo, const char *src) {
   glShaderSource(s, 1, &src, NULL);
   glCompileShader(s);
   GLint ok = 0; glGetShaderiv(s, GL_COMPILE_STATUS, &ok);
-  if (!ok) { char log[700]; glGetShaderInfoLog(s, 700, NULL, log); printf("gfx shader: %s\n", log); }
+  if (!ok) { char log[700]; glGetShaderInfoLog(s, 700, NULL, log); printf("gfx shader: %s\n", log); fflush(stdout); }
   return s;
 }
 
@@ -1776,7 +1776,7 @@ static int progMontar(int m) {
   glLinkProgram(p);
   GLint ok = 0; glGetProgramiv(p, GL_LINK_STATUS, &ok);
   if (!ok) { char log[700]; glGetProgramInfoLog(p, 700, NULL, log);
-             printf("gfx link modo %d: %s\n", m, log); return 0; }
+             printf("gfx link modo %d: %s\n", m, log); fflush(stdout); return 0; }
   progs[m].prog = p;
   progs[m].rect = glGetUniformLocation(p, "uRect");
   progs[m].tela = glGetUniformLocation(p, "uTela");
@@ -1843,6 +1843,12 @@ static int progMontar(int m) {
 }
 
 int gfx_iniciar(void) {
+  // FORK V2.2: diagnostico de contexto (o abort do preview Linux era shader
+  // ES em contexto desktop; sem este log nao ha como saber onde falhou).
+  printf("[gfx] GL_VERSION=%s\n[gfx] GL_RENDERER=%s\n[gfx] GLSL=%s\n",
+         (const char *)glGetString(GL_VERSION), (const char *)glGetString(GL_RENDERER),
+         (const char *)glGetString(GL_SHADING_LANGUAGE_VERSION));
+  fflush(stdout);
   vsProg = compila(GL_VERTEX_SHADER, VS);
   // Capturas (tests/*_shot): NUVIO_TAMANHO_UI=1.2 liga o "Tamanho da
   // interface" sem passar por Ajustes. No app quem define e ajustes.c.
