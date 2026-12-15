@@ -15,9 +15,11 @@ name: TPK40 Legacy (fork)
 #
 # Dispara em push para master/feature/** (ignorando docs) e a mao.
 
+# V2.1: build ARM caro so em master ou disparo manual (VERIFIED). Branches
+# de feature usam o ui-preview.yml (testes puros + compilacao Linux + shots).
 on:
   push:
-    branches: [master, "feature/**"]
+    branches: [master]
     paths-ignore:
       - "docs/**"
       - "**/*.md"

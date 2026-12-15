@@ -4,10 +4,9 @@ name: UI Preview (fork)
 # tools/preview-shot.sh sobre os harnesses tests/*_shot.c do upstream) e
 # publica os PNGs como artefato. Nao valida a TV: e revisao visual no host.
 #
-# Hoje: ajustes_shot (12 cenas de Ajustes, incl. categorias). Limitacao
-# conhecida: o tema Modern do fork e aplicado no main.c, que os harnesses
-# nao executam — comparacao Classic/Modern em screenshot fica para quando
-# o tema for aplicado no caminho comum de desenho (ver docs/fork).
+# Hoje: ajustes_shot (12 cenas de Ajustes, incl. categorias) em Classic e
+# Modern. Desde a V2.1 o tema e aplicado em ajustes_iniciar (theme2_iniciar),
+# que os harnesses chamam — o fork-tema.txt vem do diretorio de trabalho.
 
 on:
   push:
@@ -46,13 +45,27 @@ jobs:
           bash tests/latmed.sh
           bash tests/ptv_legado.sh
 
-      - name: Screenshot Ajustes (app real, fixtures locais)
+      # Classic e Modern: o harness nao chama dados_iniciar, logo o
+      # fork-tema.txt e lido do diretorio de trabalho (raiz do repo).
+      # O tema e aplicado em ajustes_iniciar (theme2_iniciar), caminho
+      # compartilhado com o app real desde a V2.1.
+      - name: Screenshots Ajustes Classic + Modern (app real)
         run: |
-          PREVIEW_EXTRA_CFLAGS=-DAJUSTES_TESTE bash tools/preview-shot.sh ajustes_shot preview/ajustes
+          set +e
+          rc=0
+          PREVIEW_EXTRA_CFLAGS=-DAJUSTES_TESTE bash tools/preview-shot.sh ajustes_shot preview/classic || rc=1
+          printf 'moderno\n' > fork-tema.txt
+          PREVIEW_EXTRA_CFLAGS=-DAJUSTES_TESTE bash tools/preview-shot.sh ajustes_shot preview/modern || rc=1
+          rm -f fork-tema.txt
+          ls -la preview || true
+          exit $rc
 
-      - name: Upload screenshots
+      - name: Upload screenshots e logs
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: screenshots-ajustes-${{ github.sha }}
-          path: preview/ajustes/*.png
-          if-no-files-found: error
+          path: |
+            preview/*.png
+            preview/*.log
+          if-no-files-found: warn
