@@ -40,6 +40,38 @@ BASELINE.md. Tato zpráva shrnuje, co je hotové, změřené a co zbývá na TV.
 Vyplnit dle TV_TEST_CHECKLIST.md po instalaci buildu z CI na UE50RU7092:
 detekce GPU/RAM z logu, baseline fps před/po, funkční regrese, 30min stabilita.
 
+## V1.1 (větev feature/v1-1-deep-performance)
+
+Commity `f8fe95be8`, `ac7797231` nad V1:
+
+1. **Strop 20 fps v klidu** (`src/idlecap.h`, `src/main.c`): po 3 s bez
+   události/uploadu, bez přehrávače/trailera/videa/fpscény a bez čekající
+   artu čeká smyčka na událost s rozpočtem 50 ms/snímek
+   (`SDL_WaitEventTimeout`, událost se vrací do fronty). Platí jen pro
+   NV_TPK + slabou GPU. Statická obrazovka tak přestává pálit 60 plných
+   snímků/s na fill-bound GPU; input latence se nemění (probuzení
+   v okamžiku události). Pravidlo je čistá aritmetika, test
+   `tests/idlecap.sh` **OK** (host clang).
+2. **Měření latence vstupu** (`[lat]` v logu, stejné 3s okno jako FPS=):
+   max/průměr tecla→swap na daném přístroji. Slouží k ověření (1) na TV.
+3. **Bezpečnost aktualizací**: build fork­u (`-DNV_FORK`, CI přes
+   `NUVIO_EXTRA_CFLAGS`) se dotazuje na release tohoto repozitáře, ne
+   upstream `iqui27` — `.so` se tedy tiše nenahradí upstream buildem.
+   Remote `upstream` v lokální kopii nastaven.
+
+Fáze 4–11 byly ověřeny v kódu: home se kreslí po řadě (markery prvního
+vykreslení), streamy se ověřují paralelně (`fonteparalela`), pozadí je
+omezené (decode/síť vlákna dle tabulky, agenda aktualizace ~6 h). Bez
+TV dat nebyla změna opodstatněná; adaptivní rozlišení UI už upstream má
+(cílový 720p/1080p target, nezávislý na rozlišení videa).
+
+## Ověření na TV (V1.1)
+
+Podle TV_TEST_CHECKLIST.md doplnit: po 3 s klidu má FPS okno klesnout
+k ~20 (klid), `[lat]` max po probuzení nemá růst oproti V1 a po stisku
+klávesy má obraz okamžitě reagovat. CI build s `NV_FORK` ověřuje kompilaci
+všech změn v Docker ARM.
+
 ## Limity V1
 
 - Žádné změny v přehrávači, síti, cache ani hlavní smyčce (bez TV důkazů je

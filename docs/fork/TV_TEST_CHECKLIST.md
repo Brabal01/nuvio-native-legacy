@@ -40,6 +40,17 @@ Nic z tohoto nelze nahradit host měřením.
 - [ ] Ruční přepnutí efektů na Plné/Light/Minimal a zpět na Automatico:
       partida legada se aplikuje jen u Automatico.
 
+## 4b. V1.1: klidový strop a latence (jen build z feature/v1-1-deep-performance)
+
+- [ ] Nechat domovskou obrazovku 10 s bez stisku: FPS okno má klesnout
+      k ~20 fps (klidový strop 50 ms), obraz hodiny/akta zůstávají správné.
+- [ ] Po klidu stisknout šipku: reakce okamžitá (bez znatelného zpoždění),
+      FPS se vrací k plné kadenci; opakovat 5×.
+- [ ] Log `[lat]`: po probuzení max latence nemá být vyšší než při běžné
+      navigaci; zapsat hodnoty před/po (V1 vs V1.1), jsou-li k dispozici
+      oba buildy.
+- [ ] Během přehrávání/trailera strop neplatí (FPS plné, bez trhání titulků).
+
 ## 5. Funkční regrese (musí zůstat beze změny)
 
 - [ ] Pokračovat ve sledování + pozice přehrávání po restartu.
