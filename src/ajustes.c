@@ -726,6 +726,8 @@ typedef enum {
   // Hero logo and information size (0 Normal, 1 Grande, 2 Muito grande). LOCAL, append-only.
   AJ_HERO_TAMANHO,
   AJ_HERO_PASTA_DETALHES, // Device-local folder hero details, append-only; on by default.
+  // FORK V2.2: tema da interface (Classic/Modern, theme2.h). LOCAL, append-only.
+  AJ_FORK_TEMA,
   AJ_N
 } OpcaoId;
 _Static_assert(DEBRID_RD == 0 && DEBRID_TB == 1 && DEBRID_PM == 2 && DEBRID_AD == 3,
@@ -790,6 +792,9 @@ static const char *V_FOCO_TRAILER[] = { "Desligado", "Tela cheia", "No card" };
 // Medidor de desempenho NA ILHA DO RELOGIO (desempenho.h, 03/10). O indice e o
 // gravado em "medidorFormaLocal"; a chave antiga (V_LIGA) migra no carregar.
 static const char *V_MEDIDOR[]   = { "Desligado", "Mínimo", "Menor", "Grande" };
+// FORK V2.2: tema da interface (theme2.h). 0 = Classico (o de sempre do
+// upstream), 1 = Moderno (fundo do tema + layout Dinamica em override).
+static const char *V_FORK_TEMA[] = { "Classico", "Moderno" };
 static const char *V_LIVETV_RES[] = { "Automática", "4K", "1080p", "720p", "SD" };
 static const char *V_LIVETV_FMT[] = { "Automático", "HLS (.m3u8)", "TS (.ts)" };
 static const char *V_LIVETV_ESPERA[] = { "Automática", "25 s", "45 s" };
@@ -1864,6 +1869,7 @@ static const Opcao OPCOES[AJ_N] = {
   ESC("Suavizar degradês", V_DEGRADES, 3),
   ESC("Tamanho do destaque", V_HERO_TAMANHO, 3),       // local: heroSizeLocal
   ESC("Mostrar detalhes da pasta no destaque", V_LIGA, 2),
+  ESC("Tema da interface (fork)", V_FORK_TEMA, 2),     // local: forkTemaLocal
 };
 
 // Nome de cada opcao no arquivo. O formato era POSICIONAL — uma linha por
@@ -2197,6 +2203,7 @@ static const char *CHAVE[] = {
   "suavizarDegradesLocal",
   "heroSizeLocal",
   "heroFolderDetailsLocal",
+  "forkTemaLocal",
 };
 // QUATRO VETORES PARALELOS indexados pelo mesmo enum AJ_*: OPCOES, CHAVE,
 // valor e as secoes. OPCOES ja e declarado [AJ_N], e `valor` aceita inicializacao
@@ -2901,6 +2908,7 @@ int ajustes_proximo_auto(void)        { return lig(AJ_PROXIMO_AUTO); }
 int ajustes_proximo_contagem(void)    { int n = valor[AJ_PROXIMO_CONTAGEM]; return n < 1 ? 1 : n > 60 ? 60 : n; }
 int ajustes_pular_creditos(void)      { return lig(AJ_PULAR_CREDITOS); }
 int ajustes_medidor_desempenho(void)  { return valor[AJ_MEDIDOR]; }
+int ajustes_fork_tema(void)           { return valor[AJ_FORK_TEMA] == 1 ? 1 : 0; }
 int ajustes_fonte_manual(void)        { return lig(AJ_FONTE_MANUAL); }
 int ajustes_fonte_primeira(void)      { return ajustes_fonte_prioridade() == 3 || valor[AJ_FONTE_AUTO] == 1; }
 int ajustes_fonte_prioridade(void) { int v = valor[AJ_FONTE_PRIORIDADE]; return v < 0 || v > 3 ? 0 : v; }
@@ -3388,14 +3396,9 @@ void ajustes_definir_ocultar_filmes_vistos(int ligado) {
 }
 static void riscoNotar(int op, int antes);
 void ajustes_definir_vidro(int ligado) { int a = valor[AJ_VIDRO]; valor[AJ_VIDRO] = ligado ? 0 : 1; AJ_COM_ORIGEM(AJLOG_CENTRAL, gravar()); riscoNotar(AJ_VIDRO, a); }
-// FORK V2.1: override de RUNTIME do layout para o tema Modern. Nao grava
-// nada (a V2.0 chamava gravar() e destruia a preferencia do usuario):
-// -1 solta o override e volta a valer o AJ_HOME_LAYOUT guardado;
-// HOME_LAYOUT_* forca so nesta sessao. Quem chama e theme2_iniciar().
-static int layoutTemaOverride = -1;
-void ajustes_definir_home_layout_tema(int layout) {
-  layoutTemaOverride = (layout >= 0 && layout < HOME_LAYOUT_N) ? layout : -1;
-}
+// FORK V2.1: o override do layout pelo tema Modern e consultado direto em
+// ajustes_home_layout() via tema2_modo() (theme2.c). Nao grava nada — a
+// V2.0 chamava gravar() e destruia a preferencia guardada do usuario.
 #ifdef __EMSCRIPTEN__
 // .wgt: o navegador nao abre socket TCP/UDP (motor impossivel) e o P2P fica
 // escondido la (ajustes_ux_tela.inc), inclusive o do servidor Stremio
@@ -3609,7 +3612,7 @@ float ajustes_hero_escala_info(void) { static const float e[3] = { 1.0f, 1.15f, 
 int ajustes_hero_tamanho(void) { int v = valor[AJ_HERO_TAMANHO]; return v >= 0 && v <= 2 ? v : 0; }
 int ajustes_home_layout(void) {
   int v;
-  if (layoutTemaOverride >= 0) return layoutTemaOverride; // fork V2.1: tema Modern, sem gravar
+  if (tema2_modo() == TEMA2_MODERNO) return HOME_LAYOUT_DINAMICA; // fork V2.1: runtime, sem gravar
   v = valor[AJ_HOME_LAYOUT];
   return v >= 0 && v < HOME_LAYOUT_N ? v : HOME_LAYOUT_MODERNA;
 }
@@ -4773,6 +4776,7 @@ static const char *URL_ALFA =
   "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:/.-_?=&%#+~@!,;|";
 
 void ajustes_dir(const char *dir) {
+  tema2_iniciar(); // fork V2.1/V2.2: tema na abertura (arquivo de recuperacao)
   FILE *f;
   char caminho[600], linha[96];
   int viuLingua[3] = { 0, 0, 0 };
@@ -6168,7 +6172,7 @@ static int soNaTv(int op) {
     case AJ_ICONE_APP: case AJ_LOGO_APP: case AJ_ABERTURA:
     case AJ_IDIOMA: case AJ_FONTE_UI: case AJ_ANIM:
     case AJ_RESOLUCAO: case AJ_TEX_MB: case AJ_QUALIDADE_IMG: case AJ_GPU_EFEITOS:
-    case AJ_MEDIDOR: case AJ_ENVIO_AUTO: case AJ_AVANCADAS: case AJ_ITENS_FILEIRA:
+    case AJ_MEDIDOR: case AJ_FORK_TEMA: case AJ_ENVIO_AUTO: case AJ_AVANCADAS: case AJ_ITENS_FILEIRA:
     case AJ_FIL_LIMITE: case AJ_FIL_ORDEM:
     case AJ_ESMAECER: case AJ_BRILHO_PLAYER: case AJ_PROPORCAO_PADRAO: case AJ_MANTER_VIDEO:
     case AJ_DESCANSO_ESTILO: case AJ_DESCANSO_FONTE:
@@ -8117,6 +8121,7 @@ static const char *ajudaOpcaoBase(int op) {
     case AJ_BAIXAR_REGISTRO: return "Salva o registro desta sessão em um arquivo de texto, sem senhas nem chaves.";
 #endif
     case AJ_MEDIDOR: return "Mostra quadros por segundo, o pior quadro e a memória dentro da ilha do relógio, atualizados a cada 3 s. Mínimo fica na linha da hora, Menor ganha uma segunda linha e Grande abre o painel completo. Quando a ilha mostra um aviso, o medidor se recolhe e volta depois.";
+    case AJ_FORK_TEMA: return "Tema visual desta build do fork: Classico e o visual original; Moderno usa fundo mais profundo e o layout Dinamica na hora, sem trocar a sua escolha de layout da home guardada. So vale nesta TV.";
     case AJ_AVISO_LEGAL: return "Aviso legal";
     case AJ_GUIA: return "O que o Nuvio faz, em 12 capítulos. Cada recurso diz onde fica e tem um atalho para ele.";
     case AJ_DICASCONTROLE: return "Dicas do controle";
@@ -10772,7 +10777,7 @@ static AjPreview familiaPreviaOpcao(int op) {
     case AJ_FONTE_REGEX: case AJ_FONTE_REGEX_PADRAO: case AJ_FONTE_REGEX_MODELO:
     case AJ_FONTE_ORDEM: case AJ_FONTE_ORDEM_USO:
       return AJPV_REPRO;
-    case AJ_HOME_LAYOUT:
+    case AJ_HOME_LAYOUT: case AJ_FORK_TEMA: /* fork V2.2: tema e visual desta TV */
     case AJ_PALCO_FUNDO:
     case AJ_HERO_SINOPSE_TAM: case AJ_HERO_TAMANHO: case AJ_HERO_PASTA_DETALHES:
     case AJ_LANDSCAPE: case AJ_HERO_CHEIO: case AJ_FUNDO_DIN: case AJ_FUNDO_DIN_COR: case AJ_HERO_FUNDO:

@@ -603,6 +603,16 @@ static void fundo_base(float out[3]) {
   tema2_obter(tema2_modo(), &t);
   memcpy(out, t.fundo, sizeof t.fundo);
 }
+
+// FORK V2.2: superficie dos cartoes sem arte segue o token do tema (a
+// mesma variavel que layout.h expoe como NV_COR_ESQUELETO_*). Atualizada
+// junto do alvo do fundo; no Classic e o 0,173 de sempre.
+float nv_cor_esqueleto_viva[3] = { 0.173f, 0.173f, 0.173f };
+static void superficie_tema(float out[3]) {
+  Tema2 t;
+  tema2_obter(tema2_modo(), &t);
+  memcpy(out, t.superficie, sizeof t.superficie);
+}
 float nv_cor_fundo_viva[3] = { 0.051f, 0.051f, 0.051f };
 float nv_acento_viva[3] = { 0xf4 / 255.0f, 0xf2 / 255.0f, 0xee / 255.0f };
 float nv_grad_viva[3][3] = { { 1, 1, 1 }, { 1, 1, 1 }, { 1, 1, 1 } };
@@ -717,6 +727,7 @@ void corviva_quadro(float dt, int modo, int usarLogo, int reduzido) {
     lchParaSrgb(L + (1.0f - L) * 0.65f, C * 0.45f, h, novo[0]);
   }
   { float fb[3]; fundo_base(fb); memcpy(novo[1], fb, sizeof novo[1]); } // o estilizado (base tingida) saiu
+  { float sb[3]; superficie_tema(sb); memcpy(nv_cor_esqueleto_viva, sb, sizeof sb); } // fork V2.2
   for (k = 0; k < 3; k++) memcpy(novo[2 + k], fonteOk ? fonte->grad[k] : BRANCO, sizeof novo[0]);
   for (k = 0; k < 4; k++) {
     if (temCena) memcpy(novo[5 + k], cena.regiao[k], sizeof novo[0]);
@@ -918,6 +929,7 @@ void corviva_zerar(void) {
   relogio = 0; pendDesde = 0; ultGravacao = -1e9;
   memcpy(nv_acento_viva, BRANCO, sizeof nv_acento_viva);
   { float fb[3]; fundo_base(fb); memcpy(nv_cor_fundo_viva, fb, sizeof nv_cor_fundo_viva); }
+  { float sb[3]; superficie_tema(sb); memcpy(nv_cor_esqueleto_viva, sb, sizeof sb); }
   for (k = 0; k < 3; k++) memcpy(nv_grad_viva[k], BRANCO, sizeof BRANCO);
   { float fb[3]; fundo_base(fb);
     for (k = 0; k < 4; k++) memcpy(nv_ambiente_viva[k], fb, sizeof fb); }

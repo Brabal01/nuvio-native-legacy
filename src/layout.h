@@ -735,9 +735,13 @@ extern float nv_cor_fundo_viva[3];   // corviva.c
 // solida na caixa exata do card enquanto a imagem nao chega — luminancia ~22x
 // a do fundo, impossivel nao ver. E o que faz "carregando" ler como carregando
 // em vez de como quebrado.
-#define NV_COR_ESQUELETO_R 0.173f
-#define NV_COR_ESQUELETO_G 0.173f
-#define NV_COR_ESQUELETO_B 0.173f
+// FORK V2.2: variavel viva como o fundo (corviva.c), para o token
+// `superficie` do tema pintar os cartoes sem arte. Classic = 0,173 (o
+// numero de sempre, inicializado em corviva.c e nos resets).
+extern float nv_cor_esqueleto_viva[3];
+#define NV_COR_ESQUELETO_R (nv_cor_esqueleto_viva[0])
+#define NV_COR_ESQUELETO_G (nv_cor_esqueleto_viva[1])
+#define NV_COR_ESQUELETO_B (nv_cor_esqueleto_viva[2])
 
 // Foco: escala 1.05-1.10x na HIG. Usamos 1.09 no card.
 // Escala do foco DERIVADA das tabelas oficiais de Top Shelf, que publicam

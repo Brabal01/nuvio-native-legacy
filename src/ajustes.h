@@ -360,7 +360,7 @@ int   ajustes_hero_cheio(void);         // modernHeroFullScreenBackdropEnabled
 enum { HOME_LAYOUT_MODERNA = 0, HOME_LAYOUT_PADRAO = 1, HOME_LAYOUT_DINAMICA = 2,
        HOME_LAYOUT_N = 3 };
 int   ajustes_home_layout(void);
-void  ajustes_definir_home_layout_tema(int layout); // fork V2.1: override de runtime (nao grava); -1 solta
+int   ajustes_fork_tema(void); // fork V2.2: 0 Classic, 1 Modern (tema2_modo resolve a precedencia)
 int   ajustes_hero_fonte(void);         // origem local da arte do hero (ARTEHERO_*)
 // 1 = destaque/detalhe com foto diferente da do card (regra em artehero.h).
 int   ajustes_hero_arte_diferente(void);
