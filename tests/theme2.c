@@ -18,6 +18,14 @@ int main(void) {
   assert(tema2_ler_arquivo("  moderno") == TEMA2_MODERNO);
   assert(tema2_ler_arquivo("classico") == TEMA2_CLASSICO);
   assert(tema2_ler_arquivo("qualquer outra coisa") == -1);
+  // V2.1: casamento exato — prefixo ou sufixo inesperado nao vale.
+  assert(tema2_ler_arquivo("modern") == -1);
+  assert(tema2_ler_arquivo("modernoX") == -1);
+  assert(tema2_ler_arquivo("moderno extra") == -1);
+  assert(tema2_ler_arquivo("clas") == -1);
+  assert(tema2_ler_arquivo("MODERNO") == -1);
+  assert(tema2_ler_arquivo("  moderno  \n") == TEMA2_MODERNO);
+  assert(tema2_ler_arquivo("classico\r\n") == TEMA2_CLASSICO);
 
   tema2_obter(TEMA2_CLASSICO, &t);
   for (i = 0; i < 3; i++) {

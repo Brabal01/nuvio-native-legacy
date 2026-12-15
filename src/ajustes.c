@@ -18,6 +18,7 @@
 #include "ajustes_ux.h"
 #include "trailerfonte.h"   // NV_TRAILER_CONTINUA_DETALHE, nas ajudas do trailer
 #include "dados.h"
+#include "theme2.h" // fork V2.1: tema2_iniciar no arranque compartilhado
 #include "androidcache.h"
 #include "extplayer.h"
 #include "resolucao.h"
@@ -3387,14 +3388,13 @@ void ajustes_definir_ocultar_filmes_vistos(int ligado) {
 }
 static void riscoNotar(int op, int antes);
 void ajustes_definir_vidro(int ligado) { int a = valor[AJ_VIDRO]; valor[AJ_VIDRO] = ligado ? 0 : 1; AJ_COM_ORIGEM(AJLOG_CENTRAL, gravar()); riscoNotar(AJ_VIDRO, a); }
-// FORK V2: mesmo padrao do vidro, para o tema Modern (main.c) escolher o
-// layout Dinamica (estilo Apple TV) a pedido do usuario via fork-tema.txt.
-void ajustes_definir_home_layout(int layout) {
-  int a = valor[AJ_HOME_LAYOUT];
-  if (layout < 0 || layout >= HOME_LAYOUT_N) layout = HOME_LAYOUT_MODERNA;
-  valor[AJ_HOME_LAYOUT] = layout;
-  AJ_COM_ORIGEM(AJLOG_CENTRAL, gravar());
-  riscoNotar(AJ_HOME_LAYOUT, a);
+// FORK V2.1: override de RUNTIME do layout para o tema Modern. Nao grava
+// nada (a V2.0 chamava gravar() e destruia a preferencia do usuario):
+// -1 solta o override e volta a valer o AJ_HOME_LAYOUT guardado;
+// HOME_LAYOUT_* forca so nesta sessao. Quem chama e theme2_iniciar().
+static int layoutTemaOverride = -1;
+void ajustes_definir_home_layout_tema(int layout) {
+  layoutTemaOverride = (layout >= 0 && layout < HOME_LAYOUT_N) ? layout : -1;
 }
 #ifdef __EMSCRIPTEN__
 // .wgt: o navegador nao abre socket TCP/UDP (motor impossivel) e o P2P fica
@@ -3608,10 +3608,11 @@ float ajustes_hero_escala_logo(void) { static const float e[3] = { 1.0f, 1.25f, 
 float ajustes_hero_escala_info(void) { static const float e[3] = { 1.0f, 1.15f, 1.3f }; return e[ajustes_hero_tamanho()]; }
 int ajustes_hero_tamanho(void) { int v = valor[AJ_HERO_TAMANHO]; return v >= 0 && v <= 2 ? v : 0; }
 int ajustes_home_layout(void) {
-  int v = valor[AJ_HOME_LAYOUT];
+  int v;
+  if (layoutTemaOverride >= 0) return layoutTemaOverride; // fork V2.1: tema Modern, sem gravar
+  v = valor[AJ_HOME_LAYOUT];
   return v >= 0 && v < HOME_LAYOUT_N ? v : HOME_LAYOUT_MODERNA;
 }
-// (ajustes_definir_home_layout fica junto do definir_vidro, no padrao dele.)
 int ajustes_hero_arte_diferente(void) { return lig(AJ_HERO_ARTE_DIF); }
 int ajustes_hero_fonte(void) {
   int v = valor[AJ_HERO_FUNDO];
@@ -6826,6 +6827,7 @@ static void conferirPadroes(void) {
 
 static void ajMovReiniciar(void);
 int ajustes_iniciar(void) {
+  tema2_iniciar(); // fork V2.1: app real, preview e shots compartilham o tema
   ajEpgMemoriaAplicar();
   pediuRelogio = 0;
 #ifdef NV_ANDROID

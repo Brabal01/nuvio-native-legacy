@@ -12,6 +12,7 @@
 // upstream), nao num setting novo ate haver UI para ele.
 #ifndef NV_TEMA2_H
 #define NV_TEMA2_H
+#include <string.h>
 
 enum { TEMA2_CLASSICO = 0, TEMA2_MODERNO = 1, TEMA2_N = 2 };
 
@@ -44,12 +45,25 @@ static inline void tema2_obter(int modo, Tema2 *t) {
 }
 
 // Conteudo do fork-tema.txt -> TEMA2_* ou -1 (sem escolha valida).
+// V2.1: casamento EXATO (caixa sensivel) com espacos nas bordas; prefixo
+// sem a palabra inteira ("modern") ou sufixo inesperado ("modernoX",
+// "moderno extra") e invalido.
 static inline int tema2_ler_arquivo(const char *txt) {
+  const char *alvo;
+  int modo;
   if (!txt) return -1;
   while (*txt == ' ' || *txt == '\t' || *txt == '\r' || *txt == '\n') txt++;
-  if (txt[0] == 'm' && txt[1] == 'o' && txt[2] == 'd') return TEMA2_MODERNO;
-  if (txt[0] == 'c' && txt[1] == 'l' && txt[2] == 'a') return TEMA2_CLASSICO;
-  return -1;
+  if (!strncmp(txt, "moderno", 7)) { alvo = txt + 7; modo = TEMA2_MODERNO; }
+  else if (!strncmp(txt, "classico", 8)) { alvo = txt + 8; modo = TEMA2_CLASSICO; }
+  else return -1;
+  while (*alvo == ' ' || *alvo == '\t' || *alvo == '\r' || *alvo == '\n') alvo++;
+  return *alvo == 0 ? modo : -1;
 }
+
+// Estado do tema (theme2.c): lido UMA vez na inicializacao compartilhada
+// (ajustes_iniciar, usado pelo app real, pelo preview desktop e pelos
+// harnesses de screenshot). Antes de iniciar: TEMA2_CLASSICO.
+int tema2_modo(void);
+void tema2_iniciar(void);
 
 #endif
