@@ -173,6 +173,29 @@ aktivace přes `fork-tema.txt` (vzor upstream `fps-cena`/`sem-idlecap`).
 5. **Token superficie zapojen**: placeholder karty (`NV_COR_ESQUELETO_*`)
    jsou teď živá proměnná z tématu (Classic identických 0.173).
 
+## V2.3 (větev feature/v2-3-premium-home)
+
+Viditelné změny a funkční přepínače (`c82b2aab7`):
+
+1. **Home Modern tokeny**: anel fokusu, progress bar Continue Watching a
+   metadagy používají token `acento`; titulky řádků interpolují
+   `texto2→texto`. Classic beze změny (cor viva artu).
+2. **Poster size**: Pequeno/Padrao/Grande násobí `gfx_poster_k()` jen na
+   home (0.85/1.0/1.18); decode šířka se odvozuje z kreslené šířky, takže
+   velké art se nestahuje zbytečně.
+3. **Performance přepínače**: Idle pacing Auto/Off (živě, `sem-idlecap`
+   zůstává jako emergency override s předností) a Samsung legado
+   Auto/Off (příští start, ladder zachován) — obojí v Aparência→Tela
+   sekci výkonu, lokální (`forkIdlecapLocal`/`forkLegadoLocal`).
+4. **Czech First**: opt-in preset; při zapnutí uloží předchozí
+   legenda/audio do `fork-cs-antes.txt` a nastaví index `cs` z
+   `ling_opcao_codigo`; při vypnutí obnoví. Výchozí řazení streamů nemění.
+5. **Viditelnost řádků**: upstream `fileiras` už skrývání katalogů má
+   (`fil_oculta`, OC_PESSOA) — fork neduplikuje; ověřit v UI na TV.
+
+CI: linux build gate běžel při poslední kontrole stále (annotace prázdné);
+screenshoty Classic/Modern z preview workflow. Žádné TV číslo se netvrdí.
+
 ## Limity V1
 
 - Žádné změny v přehrávači, síti, cache ani hlavní smyčce (bez TV důkazů je
