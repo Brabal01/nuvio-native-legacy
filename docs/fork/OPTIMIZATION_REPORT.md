@@ -72,6 +72,30 @@ k ~20 (klid), `[lat]` max po probuzení nemá růst oproti V1 a po stisku
 klávesy má obraz okamžitě reagovat. CI build s `NV_FORK` ověřuje kompilaci
 všech změn v Docker ARM.
 
+## V1.2 (větev feature/v1-2-performance-hardening)
+
+Opravy V1.1 (commit `1d029f7fd`) a release inženýrství (`69aedbb41`):
+
+1. **Pacing deadline** — V1.1 čekala 50 ms před kreslením, takže s 40 ms
+   renderem dávala ~11 fps místo 20. Nově se čeká po swapu jen zbytek do
+   50 ms od začátku snímku (`idlecap_restante`); test pro 5/16/25/40/50/62/100 ms.
+2. **Žádný PushEvent** — událost, která probudí pacing, se zpracuje jako
+   první v dalším snímku přímo (pořadí KEYDOWN/KEYUP, rychlá navigace).
+3. **Izolace od GPU žebříku** — klidový snímek se nepočítá jako jank a není
+   „eligible“ pro gpunivel (žebřík z klidu ani nestoupá, ani neklesá).
+4. **[lat] v2** — fila (carimbo SDL → retirada) oddělená od total
+   (carimbo → swap), p50/p95/p99/max z ohraničeného anelu 256 vzorků
+   (`latmed.h`, test `tests/latmed.sh` OK). Formát FPS= beze změny.
+5. **Reverzibilita bez reinstalace** — soubor `sem-idlecap` v datové složce
+   aplikaci vypne klidový strop (kontrola při startu, řádek `[fork]` v logu).
+6. **CI**: `testes-host` nově spouští i `idlecap.sh`/`latmed.sh` (V1.1 je
+   nespouštěla, i když test existoval); build po kompilaci ověřuje
+   `strings` kontrolou, že obě `.so` nesou fork URL a ne upstream
+   (NV_FORK skrz Docker). Tag `+fork` ve verzi a `[fork]` při startu.
+7. **Build flag audit**: `NV_TPK_SEM_DTS=1` v CI přeskočí jen stavbu
+   FFmpeg prefixu pro 6+; NuvioTpk40 FFmpeg/DTS nikdy neměl (upstream
+   chování beze změny) — žádná kodeková ztráta pro Tpk40.
+
 ## Limity V1
 
 - Žádné změny v přehrávači, síti, cache ani hlavní smyčce (bez TV důkazů je
