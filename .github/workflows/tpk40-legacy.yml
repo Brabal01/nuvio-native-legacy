@@ -1,0 +1,162 @@
+name: TPK40 Legacy (fork)
+
+# Fork Brabal01 (feature/v1-foundation): o pacote que falta no build-tpk.yml
+# do upstream. Aquele workflow so constroi os pacotes 6+ (NuvioTpk60/65/Tpk);
+# a Samsung UE50RU7092 (Tizen 5.0, 2019) instala o NuvioTpk40.
+#
+# Dois trabalhos:
+#   testes-host   - testes portateis de host (sem TV, sem GL) + micro-bench
+#                   de perfiltv.c. Os numeros sao DO HOST (rotulados), nunca
+#                   apresentados como desempenho da televisao.
+#   build-tpk40   - constroi SO o NuvioTpk40 via tools/tpk.sh (Docker ARM +
+#                   .NET), com NV_TPK_SEM_DTS=1 (o 4/5 nunca levou o FFmpeg).
+#                   O tpk.sh ja falha se a lib sair com PT_TLS ou sem DT_HASH.
+#                   Pacote UNSIGNED: quem assina e o Apps2Samsung, por DUID.
+#
+# Dispara em push para master/feature/** (ignorando docs) e a mao.
+
+on:
+  push:
+    branches: [master, "feature/**"]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - ".github/ISSUE_TEMPLATE/**"
+  workflow_dispatch:
+
+concurrency:
+  group: tpk40-legacy-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  testes-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      # fpscena.c inclui <SDL2/SDL.h> (so os tipos; nenhum simbolo SDL e usado).
+      - name: SDL2 headers (fpscena.c)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libsdl2-dev
+
+      - name: Partida legada Samsung (predicado, sem GL)
+        run: bash tests/ptv_legado.sh
+
+      - name: Perf-TV formatter/aggregator
+        run: bash tests/perf_tv.sh
+
+      # Relatorio de desempenho DO HOST: custo das decisoes puras de
+      # perfiltv.c. Nao mede a TV; serve como regressao entre builds.
+      - name: Micro-bench do host (rotulado)
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Isrc -DNV_TPK \
+            src/perfiltv.c tools/bench/bench_ptv.c -o bench_ptv
+          ./bench_ptv 200000 | tee relatorio-perf-host.txt
+          {
+            echo '### Host micro-benchmark (NAO e a TV)'
+            echo '```json'
+            cat relatorio-perf-host.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload host report
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-perf-host-${{ github.sha }}
+          path: relatorio-perf-host.txt
+          if-no-files-found: error
+
+  build-tpk40:
+    needs: testes-host
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      NV_TPK_PACOTES: NuvioTpk40
+      NV_TPK_SEM_DTS: "1"
+      NUVIO_P2P_MOTOR: none
+      DOTNET_ROOT: ${{ github.workspace }}/.dotnet
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      NUVIO_TPK_CACHE: ${{ github.workspace }}/.cache/nuvio-tpk
+    steps:
+      - uses: actions/checkout@v4
+
+      # tools/tpk.sh compila as libs dentro de um container linux/arm.
+      - name: Enable ARM emulation for Docker
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm
+
+      - name: Restore static dependencies cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.NUVIO_TPK_CACHE }}
+          key: tpk-deps-${{ hashFiles('tools/tpk/Dockerfile', 'tools/tpk/deps.sh') }}
+
+      # O host .NET do NuvioTpk40 usa o SDK antigo via NuGet (sem workload).
+      - name: Install .NET 8
+        run: |
+          curl -fsSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel 8.0 --install-dir "$DOTNET_ROOT"
+
+      - name: Install ffmpeg (tools/tizen-art.sh)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      # Mesmo workaround do build-tpk.yml do upstream.
+      - name: Use linux/arm instead of linux/arm/v5
+        run: sed -i 's#linux/arm/v5#linux/arm#g' tools/tpk.sh
+
+      - name: Build NuvioTpk40 only
+        run: |
+          export PATH="$DOTNET_ROOT:$PATH"
+          set -o pipefail
+          bash tools/tpk.sh 2>&1 | tee build-tpk40.log
+
+      - name: Save static dependencies cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.NUVIO_TPK_CACHE }}
+          key: tpk-deps-${{ hashFiles('tools/tpk/Dockerfile', 'tools/tpk/deps.sh') }}
+
+      - name: Build metadata (commit, versao, checksums)
+        run: |
+          set -eu
+          VER=$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' deploy/app/appinfo.json | head -1)
+          {
+            echo "fork_commit=${GITHUB_SHA}"
+            echo "ref=${GITHUB_REF_NAME}"
+            echo "build_date_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "app_version=${VER}"
+            echo "target=NuvioTpk40 (Samsung Tizen 4.0-5.5, ex. UE50RU7092)"
+            echo "config=Release unsigned (assinar com Apps2Samsung por DUID)"
+            echo "flags=NV_TPK_SEM_DTS=1 NUVIO_P2P_MOTOR=none"
+            sha256sum build/tpk/*.tpk build/tpk/libnuvio-tpk40.so || true
+          } | tee build/tpk/build-info.txt
+          {
+            echo '### NuvioTpk40 build'
+            echo '```'
+            cat build/tpk/build-info.txt
+            echo '```'
+            echo 'Pacote **unsigned**: instalar via Apps2Samsung (assina por DUID).'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Show build error summary
+        if: failure()
+        run: |
+          {
+            echo '### Build TPK40 falhou - ultimas 60 linhas'
+            echo '```'
+            tail -n 60 build-tpk40.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload TPK40
+        uses: actions/upload-artifact@v4
+        with:
+          name: NuvioTpk40-${{ github.sha }}
+          path: |
+            build/tpk/*.tpk
+            build/tpk/build-info.txt
+          if-no-files-found: error
