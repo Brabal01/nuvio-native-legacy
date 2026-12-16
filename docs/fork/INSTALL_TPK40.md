@@ -1,8 +1,17 @@
-# Instalace NuvioTpk40 na Samsung UE50RU7092 (fork V2.4)
+# Instalace NuvioTpk40 Fork na Samsung UE50RU7092 (fork V2.4.1)
 
-Balíček z CI artefaktu `NuvioTpk40-<sha>` (workflow „TPK40 Legacy (fork)“,
-ruční dispatch) je **nepodepsaný** — podepisuje se per-DUID až při
-instalaci. Přímá instalace bez podpisu na TV nepůjde.
+Balíček z CI artefaktu `NuvioTpk40-<sha>` (workflow „TPK40 Legacy (fork)“)
+je **nepodepsaný** — podepisuje se per-DUID až při instalaci. Přímá
+instalace bez podpisu na TV nepůjde.
+
+## Identita a souběh s původním Nuvio Legacy
+
+Od V2.4.1 má fork vlastní identitu: balíček i appid **`NuvioTV002.NuvioFork`**,
+název v launcheru **Nuvio Legacy Fork**. Původní Nuvio Legacy
+(`NuvioTV002.Nuvio`) zůstane nainstalované i s daty; Tizen drží data
+odděleně podle appid, takže fork se přihlásí vlastním účtem a nic
+nesdílí ani nepřepisuje. Starší fork balíčky V2.4 (se stejným ID jako
+upstream) na TV **neinstalovat** — přepsaly by původní aplikaci.
 
 ## Požadavky
 
@@ -43,11 +52,10 @@ instalaci. Přímá instalace bez podpisu na TV nepůjde.
   což je bezpečné chování (žádné tiché nahrazení upstream buildem).
 - Než bude aktualizace přes .so ověřená na TV, **nepublikovat** fork
   release s těmito přílohami bez testu instalace (viz checklist).
-- Rollback: nainstalovat upstream `Nuvio-<verze>-NuvioTpk40.tpk` stejného
-  ID balíčku přes Apps2Samsung. Balík má stejné ID i úložiště dat jako
-  upstream, takže lokální data by měla přežít — jde o konstrukční závěr
-  ze stejné identity balíčku, **neověřeno na fyzické TV**; před rollbackem
-  zálohovat přihlášení účtu.
+- Rollback/odinstalace: fork je samostatná aplikace, takže se dá
+  odinstalovat v Apps2Samsung (`uninstall NuvioTV002.NuvioFork --tv <IP>`)
+  nebo v TV bez zásahu do původního Nuvio Legacy. Návrat k původní
+  aplikaci = prostě spustit původní Nuvio Legacy v launcheru.
 - Vypnutí fork optimalizací bez odinstalace: Nastavení (Idle pacing Off,
   Partida legada Off, téma Classic) nebo soubory `sem-idlecap` /
   `fork-tema.txt` v datové složce aplikace.

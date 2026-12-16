@@ -180,6 +180,7 @@ jobs:
             echo "build_date_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
             echo "app_version=${VER}"
             echo "target=NuvioTpk40 (Samsung Tizen 4.0-5.5, ex. UE50RU7092)"
+            echo "package_id=NuvioTV002.NuvioFork (paralelo ao Nuvio Legacy original; nao sobrescreve)"
             echo "config=Release unsigned (assinar com Apps2Samsung por DUID)"
             echo "flags=NV_TPK_SEM_DTS=1 NUVIO_P2P_MOTOR=none NV_FORK"
             echo "server_config=$(grep -q '^NUVIO_SUPABASE_URL=.' local.properties 2>/dev/null && echo configured || echo missing-login-disabled)"

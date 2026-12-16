@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns="http://tizen.org/ns/packages" api-version="4" package="NuvioTV002.Nuvio" version="1.5.1">
+<!-- FORK BRABAL01 (V2.4.1): identidade propria (NuvioTV002.NuvioFork) para
+     instalar em paralelo ao Nuvio Legacy original sem substituir o pacote
+     nem tocar nos dados do app original (o Tizen isola os dados por appid).
+     O NuvioTpk40 original continua em NuvioTV002.Nuvio. -->
+<manifest xmlns="http://tizen.org/ns/packages" api-version="4" package="NuvioTV002.NuvioFork" version="1.5.1">
   <profile name="tv" />
-  <ui-application appid="NuvioTV002.Nuvio" exec="NuvioTpk40.dll" type="dotnet"
+  <ui-application appid="NuvioTV002.NuvioFork" exec="NuvioTpk40.dll" type="dotnet"
                   multiple="false" taskmanage="true" nodisplay="false" launch_mode="single">
-    <label>Nuvio Legacy</label>
+    <label>Nuvio Legacy Fork</label>
     <icon>NuvioTpk40.png</icon>
   </ui-application>
   <privileges>
