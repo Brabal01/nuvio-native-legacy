@@ -1,5 +1,6 @@
 #include "nuvem.h"
 #include "rede.h"
+#include "dados.h" // fork V2.4: fallback dados/nuvem.txt para pacote sem config
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -48,20 +49,35 @@ static void tiraFim(char *s) {
   while (f > s && (f[-1] == '\n' || f[-1] == '\r' || f[-1] == ' ' || f[-1] == '\t')) *--f = 0;
 }
 
+// Le url / anon key / base do login de um arquivo nuvem.txt (tres linhas).
+// Devolve 1 quando o arquivo existia.
+static int lerArquivoNuvem(const char *caminho, const char *rotulo) {
+  char linha[1200];
+  FILE *f = fopen(caminho, "r");
+  if (!f) return 0;
+  if (fgets(linha, sizeof linha, f)) { tiraFim(linha); if (linha[0]) snprintf(url, sizeof url, "%s", linha); }
+  if (fgets(linha, sizeof linha, f)) { tiraFim(linha); if (linha[0]) snprintf(anon, sizeof anon, "%s", linha); }
+  if (fgets(linha, sizeof linha, f)) { tiraFim(linha); if (linha[0]) snprintf(baseLogin, sizeof baseLogin, "%s", linha); }
+  fclose(f);
+  printf("[nuvem] configuracao de %s\n", rotulo);
+  return 1;
+}
+
 int nuvem_configurar(const char *dirArte) {
-  char caminho[600], linha[1200];
-  FILE *f;
+  char caminho[600];
+  int achou = 0;
   if (dirArte && *dirArte) {
     snprintf(caminho, sizeof caminho, "%s/nuvem.txt", dirArte);
-    f = fopen(caminho, "r");
-    if (f) {
-      if (fgets(linha, sizeof linha, f)) { tiraFim(linha); if (linha[0]) snprintf(url, sizeof url, "%s", linha); }
-      if (fgets(linha, sizeof linha, f)) { tiraFim(linha); if (linha[0]) snprintf(anon, sizeof anon, "%s", linha); }
-      if (fgets(linha, sizeof linha, f)) { tiraFim(linha); if (linha[0]) snprintf(baseLogin, sizeof baseLogin, "%s", linha); }
-      fclose(f);
-      printf("[nuvem] configuracao de art/nuvem.txt\n");
-    }
+    achou = lerArquivoNuvem(caminho, "art/nuvem.txt");
   }
+  // FORK V2.4: pacote de CI sem local.properties pode ser configurado depois
+  // de instalado, sem recompilar: nuvem.txt na pasta de DADOS da aplicacao
+  // (gravável na TV) tem precedencia quando o pacote nao trouxe configuracao.
+  if ((!achou || !url[0] || !anon[0]) && dados_dir() && *dados_dir()) {
+    snprintf(caminho, sizeof caminho, "%s/nuvem.txt", dados_dir());
+    achou = lerArquivoNuvem(caminho, "dados/nuvem.txt") || achou;
+  }
+  (void)achou;
   // Barra no fim quebraria toda concatenacao com o caminho da RPC: o web
   // normaliza a base do mesmo jeito.
   { char *fim = url + strlen(url);

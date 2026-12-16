@@ -117,6 +117,31 @@ jobs:
       - name: Use linux/arm instead of linux/arm/v5
         run: sed -i 's#linux/arm/v5#linux/arm#g' tools/tpk.sh
 
+      # Credenciais de cliente (URL + anon key do Supabase, Trakt/Simkl/TMDB)
+      # vem de local.properties, como no build upstream. Sem elas o pacote
+      # compila com URL vazia e a tela de login diz "montado sem servidor".
+      # Adicione um secret de repositorio LOCAL_PROPERTIES_B64 com o arquivo
+      # local.properties codificado em base64. Nunca commite o arquivo.
+      - name: Write local.properties from repository secret
+        env:
+          LOCAL_PROPERTIES_B64: ${{ secrets.LOCAL_PROPERTIES_B64 }}
+        run: |
+          set -eu
+          if [ -n "${LOCAL_PROPERTIES_B64:-}" ]; then
+            umask 077
+            printf '%s' "$LOCAL_PROPERTIES_B64" | base64 -d > local.properties
+            if ! grep -q '^NUVIO_SUPABASE_URL=.' local.properties || \
+               ! grep -q '^NUVIO_SUPABASE_ANON_KEY=.' local.properties || \
+               ! grep -q '^TV_LOGIN_WEB_BASE_URL=.' local.properties; then
+              echo "LOCAL_PROPERTIES_B64 veio sem as chaves obrigatorias (NUVIO_SUPABASE_URL/NUVIO_SUPABASE_ANON_KEY/TV_LOGIN_WEB_BASE_URL)" >&2
+              exit 1
+            fi
+            bash tools/env.sh --require-core >/dev/null
+            echo "local.properties: configuracao de servidor presente"
+          else
+            echo "::warning::Secret LOCAL_PROPERTIES_B64 ausente: este pacote vai subir SEM login da conta Nuvio (tela 'montado sem servidor')."
+          fi
+
       - name: Build NuvioTpk40 only
         run: |
           export PATH="$DOTNET_ROOT:$PATH"
@@ -156,7 +181,8 @@ jobs:
             echo "app_version=${VER}"
             echo "target=NuvioTpk40 (Samsung Tizen 4.0-5.5, ex. UE50RU7092)"
             echo "config=Release unsigned (assinar com Apps2Samsung por DUID)"
-            echo "flags=NV_TPK_SEM_DTS=1 NUVIO_P2P_MOTOR=none"
+            echo "flags=NV_TPK_SEM_DTS=1 NUVIO_P2P_MOTOR=none NV_FORK"
+            echo "server_config=$(grep -q '^NUVIO_SUPABASE_URL=.' local.properties 2>/dev/null && echo configured || echo missing-login-disabled)"
             sha256sum build/tpk/*.tpk build/tpk/libnuvio-tpk40.so || true
           } | tee build/tpk/build-info.txt
           {
