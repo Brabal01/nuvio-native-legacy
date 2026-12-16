@@ -70,8 +70,12 @@ fi
 
 tpk_sdk
 
+# Todas as bibliotecas que o link usa (linhas -lwebpdemux -lwebp -lsharpyuv).
+# Cache antigo com libwebp.a mas sem libwebpdemux.a passava por completo, o
+# deps.sh pulava o libwebp e o link morria em "cannot find -lwebpdemux".
 if [ ! -f "$CACHE/prefix/lib/libSDL2.a" ] || [ ! -f "$CACHE/prefix/lib/libSDL2_ttf.a" ] ||
-   [ ! -f "$CACHE/prefix/lib/libwebp.a" ] || [ ! -f "$CACHE/prefix/lib/.sdlimage-webp" ] ||
+   [ ! -f "$CACHE/prefix/lib/libwebp.a" ] || [ ! -f "$CACHE/prefix/lib/libwebpdemux.a" ] ||
+   [ ! -f "$CACHE/prefix/lib/libsharpyuv.a" ] || [ ! -f "$CACHE/prefix/lib/.sdlimage-webp" ] ||
    [ ! -f "$CACHE/prefix/lib/libass.a" ] || [ ! -f "$CACHE/prefix/lib/.ttf-freetype-externo" ]; then
   echo "[deps] SDL2/SDL2_image/SDL2_ttf estaticos (demora na primeira vez)"
   mkdir -p "$CACHE/src"
@@ -90,6 +94,12 @@ if [ ! -f "$CACHE/prefix/lib/libSDL2.a" ] || [ ! -f "$CACHE/prefix/lib/libSDL2_t
     d="$CACHE/src/$(basename "$u" .tar.xz)"
     [ -d "$d" ] || curl -fsSL "$u" | tar xJ -C "$CACHE/src"
   done
+  # deps.sh so reconstroi o libwebp quando libwebp.a nao existe. Um cache
+  # que trouxe libwebp.a sem demux/sharpyuv enganaria o guard: remove o .a
+  # para a receita completa rodar de novo.
+  if [ ! -f "$CACHE/prefix/lib/libwebpdemux.a" ] || [ ! -f "$CACHE/prefix/lib/libsharpyuv.a" ]; then
+    rm -f "$CACHE/prefix/lib/libwebp.a"
+  fi
   cp tools/tpk/deps.sh "$CACHE/deps.sh"
   ctr_run --rm --platform "$TPK_PLATFORM" -v "$CACHE:/w" "$TPK_IMAGE" sh /w/deps.sh
 fi

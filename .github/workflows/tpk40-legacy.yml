@@ -103,7 +103,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ env.NUVIO_TPK_CACHE }}
-          key: tpk-deps-${{ hashFiles('tools/tpk/Dockerfile', 'tools/tpk/deps.sh') }}
+          key: tpk-deps-v2-${{ hashFiles('tools/tpk/Dockerfile', 'tools/tpk/deps.sh') }}
 
       # O host .NET do NuvioTpk40 usa o SDK antigo via NuGet (sem workload).
       - name: Install .NET 8
@@ -168,7 +168,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ${{ env.NUVIO_TPK_CACHE }}
-          key: tpk-deps-${{ hashFiles('tools/tpk/Dockerfile', 'tools/tpk/deps.sh') }}
+          key: tpk-deps-v2-${{ hashFiles('tools/tpk/Dockerfile', 'tools/tpk/deps.sh') }}
 
       - name: Build metadata (commit, versao, checksums)
         run: |
